@@ -7,6 +7,7 @@ Landing page for Visage Live, a free real-time webcam face swap app for Windows 
 
 - `index.html` — вся страница: стили, тексты на двух языках, скрипт / the whole page
 - `media/cam.webp` — кадр с веб-камеры / the webcam frame
+- `VisageLive.zip` — архив программы для кнопки «Скачать» / the app archive behind the Download button
 - `media/swap.webp` — тот же кадр после обработки программой (синтетическое лицо) / the same frame processed by the app (synthetic face)
 
 ## Vercel
