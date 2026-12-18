@@ -15,6 +15,7 @@
   <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
+  <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-5b6170?style=for-the-badge"></a>
   <a href="https://github.com/stanwaw052010-coder/facechanger/stargazers"><img alt="Звёзды" src="https://img.shields.io/github/stars/stanwaw052010-coder/facechanger?style=for-the-badge&color=f5c542&label=%E2%AD%90"></a>
 </p>
 
@@ -135,7 +136,7 @@
 </details>
 
 <details><summary><b>Можно использовать в коммерческих проектах?</b></summary><br>
-Нет. Модели лиц InsightFace разрешены только для некоммерческого использования.
+Код — да, он под лицензией MIT. А вот модели лиц InsightFace разрешены только для некоммерческого использования, поэтому зарабатывать на программе вместе с ними нельзя.
 </details>
 
 ## ⚖️ Одно правило
@@ -162,11 +163,16 @@ Visage Live бесплатная и без рекламы. Звезда — эт
 | [`VisageLive.zip`](VisageLive.zip) | готовый архив для установки |
 | `index.html`, `media/` | сайт [facechanger.vercel.app](https://facechanger.vercel.app) |
 | `docs/`, `promo/` | картинки для README и промо-ролики |
+| [`LICENSE`](LICENSE) | лицензия MIT на код |
 
 ## 🙌 На чём сделано
 
 [InsightFace](https://github.com/deepinsight/insightface) (SCRFD, 2d106det, ArcFace, inswapper) · [GFPGAN](https://github.com/TencentARC/GFPGAN) · [ONNX Runtime](https://onnxruntime.ai) · [OpenCV](https://opencv.org) · [PySide6](https://doc.qt.io/qtforpython-6/) · [pyvirtualcam](https://github.com/letmaik/pyvirtualcam) · [OBS Studio](https://obsproject.com)
 
-Модели InsightFace — только для некоммерческого использования, GFPGAN — Apache-2.0. Подробности в [app/README.md](app/README.md#3-ai-models-and-licences).
+## 📄 Лицензия
+
+Код Visage Live открыт под лицензией **[MIT](LICENSE)**: его можно свободно использовать, менять и распространять, в том числе в своих проектах. Нужно только сохранить уведомление об авторстве из файла `LICENSE`.
+
+Модели ИИ в эту лицензию не входят: программа скачивает их отдельно, и у каждой своя лицензия. Модели InsightFace разрешены **только для некоммерческого использования**, GFPGAN — Apache-2.0. Подробности в [app/README.md](app/README.md#3-ai-models-and-licences).
 
 <p align="center"><sub>Visage Live 1.3.0 · Windows 10 и 11 · сделано для стримеров</sub></p>

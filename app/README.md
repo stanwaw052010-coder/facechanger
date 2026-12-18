@@ -227,3 +227,7 @@ python tests/test_ui.py --target face_photo.jpg --reference group_photo.jpg --ou
 ```
 
 On Linux, put `QT_QPA_PLATFORM=offscreen` in front of the GUI test.
+
+## 9. Licence
+
+The Visage Live code is released under the [MIT License](LICENSE). The AI models are not part of this code: the app downloads them separately and each keeps its own licence (see [section 3](#3-ai-models-and-licences)). The InsightFace models allow non-commercial use only, so the app must not be used commercially with them.
