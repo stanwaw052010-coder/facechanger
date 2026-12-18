@@ -1,0 +1,190 @@
+"""Seamless compositing of a generated face back into the camera frame.
+
+Everything expensive happens in *aligned face space* (a fixed-size crop where
+the face is upright and normalised), so the cost does not grow with the
+on-screen face size:
+
+* masks are rasterised at MASK_RES from the tracked 106 landmarks,
+* colour statistics are matched in Lab space inside the face region,
+* only the face's bounding region of the frame is warped and blended.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from .align import arcface_template, transform_points
+
+MASK_RES = 256
+
+# 2d106 landmark groups (see InsightFace alignment/coordinate_reg).
+CONTOUR = np.arange(0, 33)
+BROW_L = np.arange(43, 52)
+BROW_R = np.arange(97, 106)
+MOUTH = np.arange(52, 72)
+EYES = np.concatenate([np.arange(33, 43), np.arange(87, 97)])
+
+_box_cache: dict[tuple, np.ndarray] = {}
+_ellipse_cache: dict[tuple, np.ndarray] = {}
+
+
+def box_mask(softness: float) -> np.ndarray:
+    """Soft square mask that fades out before the crop border."""
+    key = (round(softness, 2),)
+    m = _box_cache.get(key)
+    if m is None:
+        r = MASK_RES
+        pad = int(r * (0.03 + 0.05 * softness))
+        m = np.zeros((r, r), np.float32)
+        m[pad:r - pad, pad:r - pad] = 1.0
+        sigma = r * (0.015 + 0.035 * softness)
+        m = cv2.GaussianBlur(m, (0, 0), sigma)
+        _box_cache[key] = m
+    return m
+
+
+def template_face_mask(softness: float) -> np.ndarray:
+    """Fallback face-shaped mask in aligned space (no landmarks needed)."""
+    key = (round(softness, 2),)
+    m = _ellipse_cache.get(key)
+    if m is None:
+        r = MASK_RES
+        t = arcface_template(r)
+        cx = float(t[:, 0].mean())
+        m = np.zeros((r, r), np.float32)
+        cv2.ellipse(m, (int(cx), int(r * 0.52)), (int(r * 0.40), int(r * 0.50)), 0, 0, 360, 1.0, -1)
+        m = cv2.GaussianBlur(m, (0, 0), r * (0.02 + 0.03 * softness))
+        m *= box_mask(softness)
+        _ellipse_cache[key] = m
+    return m
+
+
+def landmark_face_mask(lmk_aligned: np.ndarray, softness: float,
+                       mouth: float = 0.0) -> np.ndarray:
+    """Face mask from 106 landmarks already transformed into MASK_RES space.
+
+    The eyebrow points are pushed upward to include the forehead. ``mouth`` > 0
+    cuts the mouth out of the mask so the user's real mouth (teeth, tongue)
+    shows through, which looks more natural while talking.
+    """
+    r = MASK_RES
+    pts = lmk_aligned.astype(np.float32)
+    contour = pts[CONTOUR]
+    brows = np.concatenate([pts[BROW_L], pts[BROW_R]])
+    chin_y = float(contour[:, 1].max())
+    brow_y = float(brows[:, 1].mean())
+    lift = 0.30 * max(chin_y - brow_y, 1.0)
+    forehead = brows.copy()
+    forehead[:, 1] -= lift
+    hull = cv2.convexHull(np.concatenate([contour, brows, forehead]).astype(np.int32))
+    m = np.zeros((r, r), np.float32)
+    cv2.fillConvexPoly(m, hull, 1.0, lineType=cv2.LINE_AA)
+    erode = int(r * (0.01 + 0.02 * softness))
+    if erode > 0:
+        m = cv2.erode(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * erode + 1, 2 * erode + 1)))
+    m = cv2.GaussianBlur(m, (0, 0), r * (0.012 + 0.03 * softness))
+    m *= box_mask(softness)
+    if mouth > 0:
+        m *= 1.0 - np.clip(mouth_mask(pts) * mouth, 0.0, 1.0)
+    return m
+
+
+def mouth_mask(lmk_aligned: np.ndarray) -> np.ndarray:
+    r = MASK_RES
+    mm = np.zeros((r, r), np.float32)
+    cv2.fillConvexPoly(mm, cv2.convexHull(lmk_aligned[MOUTH].astype(np.int32)), 1.0,
+                       lineType=cv2.LINE_AA)
+    d = max(1, int(r * 0.015))
+    mm = cv2.dilate(mm, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * d + 1, 2 * d + 1)))
+    return cv2.GaussianBlur(mm, (0, 0), r * 0.012)
+
+
+def build_mask(face_landmarks: np.ndarray | None, m_frame_to_crop: np.ndarray, crop_size: int,
+               softness: float, mouth: float, precise: bool = True) -> np.ndarray:
+    """Mask (MASK_RES x MASK_RES) for a crop whose alignment is ``m_frame_to_crop``."""
+    if face_landmarks is None:
+        return template_face_mask(softness)
+    m_r = m_frame_to_crop * (MASK_RES / float(crop_size))
+    lmk = transform_points(face_landmarks, m_r)
+    if precise:
+        return landmark_face_mask(lmk, softness, mouth)
+    m = template_face_mask(softness)
+    if mouth > 0:
+        m = m * (1.0 - np.clip(mouth_mask(lmk) * mouth, 0.0, 1.0))
+    return m
+
+
+def color_stats(swapped: np.ndarray, original: np.ndarray, mask: np.ndarray):
+    """Lab mean / standard deviation of the generated and the camera face
+    inside the face mask: (mu_s, sd_s, mu_o, sd_o), or None if too small."""
+    small = 64
+    m_small = cv2.resize(mask, (small, small), interpolation=cv2.INTER_AREA) > 0.6
+    if m_small.sum() < 50:
+        return None
+    s_lab = cv2.cvtColor(cv2.resize(swapped, (small, small), interpolation=cv2.INTER_AREA),
+                         cv2.COLOR_BGR2LAB).astype(np.float32)[m_small]
+    o_lab = cv2.cvtColor(cv2.resize(original, (small, small), interpolation=cv2.INTER_AREA),
+                         cv2.COLOR_BGR2LAB).astype(np.float32)[m_small]
+    return s_lab.mean(0), s_lab.std(0) + 1e-3, o_lab.mean(0), o_lab.std(0) + 1e-3
+
+
+def apply_color(swapped: np.ndarray, stats, strength: float) -> np.ndarray:
+    """Match mean / contrast of the generated face to the camera face in Lab."""
+    if strength <= 0.0 or stats is None:
+        return swapped
+    mu_s, sd_s, mu_o, sd_o = stats
+    k = np.clip(sd_o / sd_s, 0.75, 1.33)
+    k = 1.0 + (k - 1.0) * strength
+    shift = (mu_o - mu_s) * strength
+    lab = cv2.cvtColor(swapped, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab = (lab - mu_s) * k + mu_s + shift
+    return cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+
+
+def color_match(swapped: np.ndarray, original: np.ndarray, mask: np.ndarray,
+                strength: float) -> np.ndarray:
+    """One-frame colour match (no temporal smoothing)."""
+    if strength <= 0.0:
+        return swapped
+    return apply_color(swapped, color_stats(swapped, original, mask), strength)
+
+
+def paste_back(frame: np.ndarray, crop: np.ndarray, mask: np.ndarray,
+               m_frame_to_crop: np.ndarray, opacity: float, sharpen: float = 0.0) -> None:
+    """Warp ``crop`` back into ``frame`` (in place), blending with ``mask``.
+
+    Only the region of the frame covered by the crop is touched.
+    """
+    if opacity <= 0.0:
+        return
+    h, w = frame.shape[:2]
+    size = crop.shape[0]
+    im = cv2.invertAffineTransform(m_frame_to_crop)
+    corners = np.array([[0, 0], [size, 0], [size, size], [0, size]], np.float32)
+    pts = transform_points(corners, im)
+    x0 = max(int(np.floor(pts[:, 0].min())) - 1, 0)
+    y0 = max(int(np.floor(pts[:, 1].min())) - 1, 0)
+    x1 = min(int(np.ceil(pts[:, 0].max())) + 1, w)
+    y1 = min(int(np.ceil(pts[:, 1].max())) + 1, h)
+    if x1 - x0 < 4 or y1 - y0 < 4:
+        return
+    rw, rh = x1 - x0, y1 - y0
+    im_roi = im.copy()
+    im_roi[:, 2] -= (x0, y0)
+    fake = cv2.warpAffine(crop, im_roi, (rw, rh), flags=cv2.INTER_LINEAR,
+                          borderMode=cv2.BORDER_REPLICATE)
+    m_mask = m_frame_to_crop * (MASK_RES / float(size))
+    im_mask = cv2.invertAffineTransform(m_mask)
+    im_mask[:, 2] -= (x0, y0)
+    alpha = cv2.warpAffine(mask, im_mask, (rw, rh), flags=cv2.INTER_LINEAR,
+                           borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
+    if sharpen > 0.0:
+        upscale = rw / float(size)
+        sigma = max(0.8, 1.2 * upscale)
+        blur = cv2.GaussianBlur(fake, (0, 0), sigma)
+        fake = cv2.addWeighted(fake, 1.0 + sharpen, blur, -sharpen, 0)
+    if opacity < 1.0:
+        alpha *= opacity
+    roi = frame[y0:y1, x0:x1]
+    frame[y0:y1, x0:x1] = cv2.blendLinear(fake, roi, alpha, 1.0 - alpha)

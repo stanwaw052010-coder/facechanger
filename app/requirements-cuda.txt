@@ -1,0 +1,6 @@
+# NVIDIA GPUs. CUDA 12 build of ONNX Runtime with the CUDA + cuDNN runtime
+# libraries as pip wheels - no CUDA Toolkit install needed, only an NVIDIA
+# driver >= 525. (install.bat switches to the newer CUDA 13 build automatically
+# when your driver and GPU support it.)
+-r requirements-base.txt
+onnxruntime-gpu[cuda,cudnn]==1.26.0

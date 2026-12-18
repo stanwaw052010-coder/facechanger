@@ -1,0 +1,9 @@
+# Core dependencies (the ONNX Runtime package is chosen separately by the
+# installer because onnxruntime, onnxruntime-gpu and onnxruntime-directml
+# cannot be installed side by side).
+numpy>=1.26,<3
+opencv-python-headless>=4.10,<5
+PySide6-Essentials>=6.6,<7   # QtCore/QtGui/QtWidgets/QtSvg only (no WebEngine)
+onnx>=1.16
+pygrabber>=0.2; sys_platform == "win32"
+pyvirtualcam>=0.12          # virtual webcam output (OBS Virtual Camera / v4l2loopback)

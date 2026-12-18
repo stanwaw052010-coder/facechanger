@@ -1,0 +1,5 @@
+# CPU-only install (works everywhere, slow). For GPU acceleration use
+# requirements-cuda.txt (NVIDIA) or requirements-directml.txt (AMD / Intel / any DX12 GPU),
+# or simply run install.bat which picks the right one automatically.
+-r requirements-base.txt
+onnxruntime>=1.20
