@@ -210,7 +210,7 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 | *The OBS Virtual Camera is busy* | OBS's own *Start Virtual Camera* is on. Stop it in OBS; Visage Live reconnects on its own. |
 | The other app shows the OBS logo or a black picture | Visage Live is not sending: press *Virtual Cam* and check that the *Virtual cam* chip is green. Restart the other app if it was opened before OBS was installed. |
 | *OBS Virtual Camera* missing in Discord / Zoom | Restart that app after installing OBS. |
-| Logs | `%LOCALAPPDATA%\VisageLive\logs\visage.log`. `run_debug.bat` shows the log live in a console. If the app closes by itself, `crash.log` in the same folder shows where it stopped: attach both files when you report it. |
+| Logs | `%LOCALAPPDATA%\VisageLive\logs\visage.log`. `run_debug.bat` shows the log live in a console. If the app closes by itself or freezes for more than 5 seconds, `crash.log` in the same folder shows where it stopped: attach both files when you report it. |
 
 ## 7. Responsible use and privacy
 

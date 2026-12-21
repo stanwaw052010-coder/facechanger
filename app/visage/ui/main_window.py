@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QGraphicsDropShad
                                QHBoxLayout, QLabel, QMainWindow, QPushButton, QScrollArea,
                                QSizePolicy, QVBoxLayout, QWidget)
 
-from .. import APP_NAME, __version__
+from .. import APP_NAME, __version__, watchdog
 from ..engine import models as M
 from ..engine.camera import IS_WIN
 from ..engine.paths import default_output_dir
@@ -70,6 +70,11 @@ class MainWindow(QMainWindow):
         self._speed_grace_until = 0.0   # no speed decisions while things warm up
         self._async_auto = False        # motion-compensated mode was turned on by the app
         self._async_auto_off_used = False
+        # The hang detector (watchdog.py) notices when the UI thread stops ticking.
+        self._ui_beat = QTimer(self)
+        self._ui_beat.timeout.connect(lambda: watchdog.beat("ui"))
+        self._ui_beat.start(500)
+        watchdog.beat("ui")
         self._narrow = False
         self._subtitle_text = "Processed locally - nothing leaves this computer"
 
@@ -1338,6 +1343,7 @@ class MainWindow(QMainWindow):
     # ================================================================ close
     def closeEvent(self, e):
         self._closing = True
+        watchdog.stop("ui")   # shutting down may take a moment: not a hang
         self.qs.setValue("window/geometry", self.saveGeometry())
         self.hide()  # disappear at once; workers may need a moment to finish
         try:

@@ -145,6 +145,28 @@ def session_options(key: str, role: str = "heavy"):
     return so
 
 
+class LockedSession:
+    """An InferenceSession that runs one inference at a time.
+
+    The DirectML provider does not allow two threads to run the same session
+    at once: it can hang the GPU or crash the process. That can happen here
+    for a moment, e.g. when motion-compensated mode is switched off while its
+    background thread is still swapping a face. CUDA and CPU sessions allow
+    it, but one run at a time costs them nothing either: the GPU works
+    through the runs one by one anyway."""
+
+    def __init__(self, sess):
+        self._sess = sess
+        self._lock = threading.Lock()
+
+    def run(self, *args, **kwargs):
+        with self._lock:
+            return self._sess.run(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._sess, name)
+
+
 def create_session(model_path: str, key: str, role: str = "heavy"):
     """Create an InferenceSession on ``key`` and verify the provider used.
     ``role`` is "light" for small per-frame models, "heavy" otherwise."""
@@ -160,7 +182,7 @@ def create_session(model_path: str, key: str, role: str = "heavy"):
             f"{wanted} could not be initialised for {os.path.basename(model_path)}; "
             f"onnxruntime fell back to {sess.get_providers()}"
         )
-    return sess
+    return LockedSession(sess)
 
 
 def _tiny_model_bytes() -> bytes:

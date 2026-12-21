@@ -34,6 +34,7 @@ import cv2
 import numpy as np
 
 from . import providers
+from .. import watchdog
 from .camera import CameraStream
 from .lowlight import LowLightBoost
 from .models import models_dir, required_ready
@@ -311,7 +312,12 @@ class ProcessingEngine:
 
     # -------------------------------------------------------------- settings
     def update_settings(self, **kw) -> None:
-        self.settings = self.settings.with_(**kw)
+        old = self.settings
+        self.settings = old.with_(**kw)
+        changed = [f"{k} {getattr(old, k)!r}->{v!r}" for k, v in kw.items()
+                   if getattr(old, k, v) != v]
+        if changed:
+            log.info("Settings: %s", ", ".join(changed))
         if kw.get("enhance") and self.pipeline is not None:
             self.pipeline.enhancer_ready()  # loads it in the background
 
@@ -401,11 +407,18 @@ class ProcessingEngine:
 
     def _process_loop(self, gen: int) -> None:
         cam = self.camera
+        try:
+            self._process_frames(gen, cam)
+        finally:
+            watchdog.stop("processing")
+
+    def _process_frames(self, gen: int, cam) -> None:
         last_seq = -1
         out_times: collections.deque = collections.deque(maxlen=60)
         lat = _Ema(0.1)
         det_e, swap_e, comp_e = _Ema(0.1), _Ema(0.1), _Ema(0.1)
         while self._running and gen == self._run_gen:
+            watchdog.beat("processing")
             pkt = cam.wait_for_frame(last_seq, timeout=0.25)
             if pkt is None or gen != self._run_gen:
                 continue

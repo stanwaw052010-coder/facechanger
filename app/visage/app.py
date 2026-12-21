@@ -55,6 +55,8 @@ def _enable_crash_log(path: Path) -> None:
         faulthandler.enable(file=_crash_file, all_threads=True)
     except Exception:  # never stop the app over its crash log
         _crash_file = None
+    from . import watchdog
+    watchdog.start(_crash_file)
 
 
 def _missing_dependencies() -> list[str]:

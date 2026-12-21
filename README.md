@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Скачать v1.3.2" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.2-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Скачать v1.3.3" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.3-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -142,6 +142,10 @@
 Обновись до 1.3.2. Когда программа не успевала за камерой, она включала <b>Motion-compensated mode</b> и потом его не выключала. В этом режиме вклеивалось лицо, сделанное ещё до поворота. Теперь программа проверяет, подходит ли старое лицо к кадру: небольшие повороты догоняет, а при большом размывает лицо, пока не будет готово новое. На видеокарте режим сам выключается, когда она успевает за камерой. Найти его можно в разделе <i>Performance</i>.
 </details>
 
+<details><summary><b>Программа зависает или закрывается, когда я переключаю настройки</b></summary><br>
+Обновись до 1.3.3. На видеокартах, которые работают через DirectML (в правом верхнем углу написано <b>DirectML GPU</b>), одна нейросеть могла на мгновение запуститься из двух потоков сразу, и это могло повесить видеокарту. Теперь такого не бывает. Если у тебя NVIDIA, а написано DirectML, запусти <code>install.bat --cuda</code>: через CUDA быстрее. Если программа всё равно зависнет или закроется, пришли <code>visage.log</code> и <code>crash.log</code> из папки <code>%LOCALAPPDATA%\VisageLive\logs</code>: в <code>crash.log</code> записано, где она остановилась.
+</details>
+
 <details><summary><b>Без NVIDIA работает?</b></summary><br>
 Да: AMD и Intel работают через DirectML, любой современный процессор — в облегчённом режиме. Но для плавного стрима нужна видеокарта: на процессоре само лицо обновляется примерно раз в секунду.
 </details>
@@ -190,4 +194,4 @@ Visage Live бесплатная и без рекламы. Звезда — эт
 
 Модели ИИ в эту лицензию не входят: программа скачивает их отдельно, и у каждой своя лицензия. Модели InsightFace разрешены **только для некоммерческого использования**, GFPGAN — Apache-2.0. Подробности в [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.2 · Windows 10 и 11 · сделано для стримеров</sub></p>
+<p align="center"><sub>Visage Live 1.3.3 · Windows 10 и 11 · сделано для стримеров</sub></p>
