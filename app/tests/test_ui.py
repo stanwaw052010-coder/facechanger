@@ -110,6 +110,26 @@ def main() -> int:
           f"faces={st.faces} swapping={st.swapping} metrics='{win.metrics.text()}'")
     shot("03_live_swapped")
 
+    # face enhancer: runs beside the video, the stats line shows its update rate
+    from visage.engine import models as M
+    if M.package_status(M.PACKAGE_BY_KEY["gfpgan"]).installed:
+        win.enh_row.setChecked(True)
+        pump(0.3)
+        if not win.engine.settings.enhance:
+            failures.append("enhancer switch not applied")
+        ran = wait_for(lambda: win.engine.pipeline.async_enhancer is not None
+                       and win.engine.pipeline.async_enhancer.runs >= 2, 150, "two enhancer runs")
+        pump(1.0)
+        print(f"enhancer: runs={win.engine.pipeline.async_enhancer.runs} "
+              f"metrics='{win.metrics.text()}'")
+        if ran and "Enh" not in win.metrics.text():
+            failures.append("stats line does not show the enhancer")
+        shot("03b_enhancer_on")
+        win.enh_row.setChecked(False)
+        pump(0.5)
+        if win.engine.settings.enhance:
+            failures.append("enhancer did not switch off")
+
     win.view_seg.setIndex(2)
     pump(2.0)
     win.preview._split = 0.45

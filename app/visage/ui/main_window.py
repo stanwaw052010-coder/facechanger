@@ -214,7 +214,9 @@ class MainWindow(QMainWindow):
                                   "About 40% sharper face, 4× the GPU work · on by itself "
                                   "with NVIDIA when the GPU keeps up", False)
         sw.addWidget(self.boost_row)
-        self.enh_row = ToggleRow("Face enhancer (GFPGAN)", "Restores fine detail · GPU recommended", False)
+        self.enh_row = ToggleRow("Face enhancer (GFPGAN)",
+                                 "Restores fine detail · runs beside the video, so it does not "
+                                 "lower the FPS · GPU recommended", False)
         sw.addWidget(self.enh_row)
         self.enh_strength = SliderRow("Enhancer strength", 0, 1, 0.6, 0.01, pct)
         self.enh_strength.setVisible(False)
@@ -676,6 +678,10 @@ class MainWindow(QMainWindow):
                 line1 = (f"Detect {s.detect_ms:.0f}  ·  Swap {s.swap_ms:.0f}  ·  "
                          f"Blend {s.composite_ms:.1f} ms" if s.swapping else "Face swap idle")
                 line2 = f"Cam {s.camera_fps:.0f} fps  ·  {w}×{h}  ·  On screen {lat:.0f} ms"
+            if s.swapping and s.enhance_rate > 0:
+                r = s.enhance_rate
+                rate = f"{r:.0f}/s" if r >= 2 else f"{r:.1f}/s"
+                line1 += f"  ·  Enh {rate}" if self._metrics_compact else f"  ·  Enhance {rate}"
             self.metrics.setText(f"{line1}\n{line2}")
             self._check_processing_speed(s)
             self.metrics.setToolTip(
@@ -684,6 +690,8 @@ class MainWindow(QMainWindow):
                 + (" (runs in the background in motion-compensated mode)" if
                    self.engine.settings.async_swap else "")
                 + "\nBlend: masking, colour matching and compositing"
+                + "\nEnhance: face enhancer updates per second (it runs beside the video;"
+                  " between updates its detail follows your face)"
                 + "\nOn screen: time from camera capture to display")
             self._update_hint(pkt)
 

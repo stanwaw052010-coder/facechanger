@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.0" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.0-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.1" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.1-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -53,7 +53,7 @@ No cloud, no subscription, no "free for 3 days". Everything runs on your compute
 | 🌙 **Dark room? Fine** | Low-light mode holds up to 30 fps in a dim room, where a typical webcam drops to 15 (if your camera allows manual exposure). |
 | 🛡️ **Face shield** | If the swap can't keep up, the picture is blurred. Your real face never leaks on air, not even for a second. |
 | 🔒 **100% local** | Not a single frame leaves your PC. The internet is only needed during setup to download the models. |
-| 🧠 **Auto quality** | Turns on 256 px detail on NVIDIA by itself and steps it down if the GPU can't keep up. Optional GFPGAN face enhancement. |
+| 🧠 **Auto quality** | Turns on 256 px detail on NVIDIA by itself and steps it down if the GPU can't keep up. Optional GFPGAN face enhancement runs on its own thread since 1.3.1, so the video never waits for it. |
 | 🎬 **One-click recording** | MP4 and PNG straight from the app, plus a before/after slider view. Ready-made content for TikTok and Reels. |
 | 🔌 **Doesn't give up** | Camera unplugged or taken by another app? Visage Live reconnects and carries on by itself. |
 
@@ -123,6 +123,10 @@ No. Everything is processed on your computer. The app only goes online during se
 Usually the webcam itself is the limit: in a dim room it lengthens the exposure and drops to 15 fps. Turn on <b>Low-light mode</b> in the <i>Camera</i> section. When the camera is the bottleneck, the app tells you so and suggests a fix.
 </details>
 
+<details><summary><b>The face enhancer (GFPGAN) lowers my FPS</b></summary><br>
+Update to 1.3.1. Before, every frame waited for GFPGAN. Now it runs on its own thread beside the video, and between its updates the detail it found is carried onto new frames, following your expression. On a weaker GPU the detail simply updates less often. The stats line shows how many updates per second your PC manages (<b>Enhance n/s</b>). If the video still starts falling behind the camera, the enhancer gives up GPU time by itself.
+</details>
+
 <details><summary><b>The face floats or flickers</b></summary><br>
 Update to 1.3, which has the new tracker. If you still notice it, move the <b>Tracking stability</b> slider to the right and add a bit of light.
 </details>
@@ -175,4 +179,4 @@ The Visage Live code is released under the **[MIT License](LICENSE)**: you can u
 
 The AI models are not covered by it: the app downloads them separately and each keeps its own licence. The InsightFace models are for **non-commercial use only**; GFPGAN is Apache-2.0. Details in [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.0 · Windows 10 and 11 · made for streamers</sub></p>
+<p align="center"><sub>Visage Live 1.3.1 · Windows 10 and 11 · made for streamers</sub></p>

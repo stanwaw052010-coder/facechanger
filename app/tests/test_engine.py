@@ -108,6 +108,37 @@ def main() -> int:
     if sync and asy and asy[-1].stats.fps <= sync[-1].stats.fps:
         print("  note: motion-compensated mode was not faster on this machine")
 
+    # ------------------------------------------------------- face enhancer
+    # GFPGAN runs beside the frame loop: switching it on must not hold the
+    # video up (before 1.3.1 every frame waited for it).
+    if (Path(args.models) / "gfpgan_1.4.onnx").is_file():
+        def frame_rate(sub):
+            ts = [p.t_capture for p in sub if p.stats.swapping]
+            return (len(ts) - 1) / (ts[-1] - ts[0]) if len(ts) > 2 and ts[-1] > ts[0] else 0.0
+
+        # (same mode as the checks below: on a CPU, sync mode is too slow to measure)
+        off = run_phase("enhancer off", 4.0, enhance=False)
+        eng.update_settings(enhance=True)
+        # GFPGAN loads in the background; on a CPU its first run takes seconds
+        ready = wait_until(lambda: eng.pipeline.async_enhancer is not None
+                           and eng.pipeline.async_enhancer.runs >= 1, 90)
+        on = run_phase("enhancer on", max(10.0, args.seconds), enhance=True)
+        ae = eng.pipeline.async_enhancer
+        if not ready:
+            failures.append("face enhancer never finished a run")
+        r_off, r_on = frame_rate(off), frame_rate(on[len(on) // 3:])
+        print(f"enhancer: video {r_off:.1f} fps off -> {r_on:.1f} fps on; enhancer ran "
+              f"{ae.runs if ae else 0}x, {ae.run_ms if ae else 0:.0f} ms per run, "
+              f"{on[-1].stats.enhance_rate if on else 0:.2f} updates/s, duty {ae.duty if ae else 0:.2f}")
+        if ae is None or ae.error:
+            failures.append(f"face enhancer not running ({ae.error if ae else 'not loaded'})")
+        elif ae.runs < 1:
+            failures.append("face enhancer produced no updates")
+        if r_off > 0 and r_on < 0.5 * r_off:
+            failures.append(f"enhancer slowed the video down ({r_off:.1f} -> {r_on:.1f} fps)")
+        eng.update_settings(enhance=False)
+        wait_until(lambda: not ae._busy, 15)   # let a run in progress end before timing more
+
     # outputs
     out_dir = Path(args.out)
     shot = eng.screenshot(out_dir)
@@ -251,9 +282,12 @@ def main() -> int:
     cv2.imwrite(str(out_dir / "vcam_paused.jpg"), vimg)
     if float(vimg.mean()) > 60:
         failures.append("virtual camera did not show the paused card after stop")
+    ae = eng.pipeline.async_enhancer if eng.pipeline is not None else None
     eng.shutdown()
     if FakeOBSState.open_count != 0 or eng.vcam.state != "off":
         failures.append("virtual camera not released on shutdown")
+    if ae is not None and ae._thread is not None and ae._thread.is_alive():
+        failures.append("enhancer thread still running after shutdown")
     print("output dir:", out_dir)
     if failures:
         print("FAILURES:", *failures, sep="\n  ")

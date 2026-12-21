@@ -56,6 +56,8 @@ class FrameStats:
     swapping: bool = False
     shielded: bool = False        # picture hidden by the face shield
     frame_size: tuple = (0, 0)
+    enhance_rate: float = 0.0     # face enhancer updates per second (0 = off)
+    enhance_ms: float = 0.0       # time of one enhancer run
 
 
 @dataclass
@@ -178,14 +180,18 @@ class ProcessingEngine:
                 self._async_results.clear()
             self._emit("pipeline", state="ready", device=device, swapper=pipe.swapper_file,
                        message=f"Models loaded in {pipe.load_seconds:.1f}s")
+            if old is not None:
+                old.close(wait=True)   # loader thread: waiting freezes nothing
             del old
 
         threading.Thread(target=work, name="model-loader", daemon=True).start()
 
     def unload_pipeline(self) -> None:
         self._loader_gen += 1
-        self.pipeline = None
+        old, self.pipeline = self.pipeline, None
         self.pipeline_state = "unloaded"
+        if old is not None:
+            old.close()
 
     # ------------------------------------------------------------- reference
     def analyze_reference(self, path: str,
@@ -368,6 +374,8 @@ class ProcessingEngine:
         self.stop(wait=True, timeout=10.0)
         self.vcam.disable(wait=True)
         self._loader_gen += 1
+        if self.pipeline is not None:
+            self.pipeline.close(wait=True)
 
     # ------------------------------------------------------- processing loop
     _last_swapped = False
@@ -450,6 +458,12 @@ class ProcessingEngine:
             stats.fps = (len(out_times) - 1) / (out_times[-1] - out_times[0]) \
                 if len(out_times) > 1 and out_times[-1] > out_times[0] else 0.0
             stats.camera_fps = cam.measured_fps
+            ae = pipe.async_enhancer if (pipe is not None and swapping and s.enhance) else None
+            if ae is not None:
+                # the enhancer yields when the video falls behind the camera
+                ae.govern(stats.fps, stats.camera_fps, now)
+                stats.enhance_rate = ae.rate(now)
+                stats.enhance_ms = ae.run_ms
             self._last_swapped = swapping
 
             with self._out_lock:

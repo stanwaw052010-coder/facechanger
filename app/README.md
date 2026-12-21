@@ -109,7 +109,7 @@ python run.py
 | Keep my mouth | Shows your real mouth (teeth, tongue); looks more natural while talking |
 | Swap every face | Swaps all faces in view instead of only the largest |
 | High detail (256 px) | Runs the generator on 4 sub-images: about 40% sharper on a webcam close-up, at 4× the GPU work. On by itself on NVIDIA GPUs (*auto quality*), and switched off again if the GPU can't keep the camera's frame rate. Once you set it yourself, the app leaves it alone |
-| Face enhancer (GFPGAN) | Optional restoration pass. Needs a GPU and the optional model |
+| Face enhancer (GFPGAN) | Restores fine detail (skin, eyes, teeth). Since 1.3.1 it runs on its own thread beside the video, so switching it on does not lower the frame rate: between enhancer updates its detail follows your face (optical flow), and fades out where it can't (a mouth opening, a hand in front of the face). The stats line shows how many updates per second your PC manages (*Enhance n/s*). If the video falls behind the camera, the enhancer gives up GPU time first. Needs the optional model; GPU recommended |
 | Compute device | NVIDIA CUDA / DirectML / CPU. Only devices that passed a real test can be selected |
 | Face detection confidence | Detector threshold (0.1-0.9) |
 | Detection resolution | 256-640 px detector input. Higher finds smaller or more distant faces |
@@ -160,8 +160,11 @@ processing thread ── SCRFD detection ─► 106 landmarks ─► IoU tracker
                      │          ┌──────────── sync mode ──────────┤
                      │          ▼                                 ▼ motion-compensated mode
                      │   inswapper_128 (aligned 128/256 px)    swap thread (background)
-                     │          │  (+ optional GFPGAN 512 px)       │ latest result re-projected
-                     ▼          ▼                                    ▼ onto the current pose
+                     │          │                                    │ latest result re-projected
+                     │          │ ◄── enhancer thread (optional):    │ onto the current pose
+                     │          │     GFPGAN 512 px, its newest detail layer is carried onto
+                     │          │     every frame with optical flow (never waits for it)
+                     ▼          ▼                                    ▼
              composite in aligned face space: landmark mask, mouth cut-out,
              Lab colour match, sharpening, warp back into the face region only
                      │
@@ -179,7 +182,7 @@ processing thread ── SCRFD detection ─► 106 landmarks ─► IoU tracker
 ```
 visage/engine/   providers (CUDA/DirectML/CPU probing) · models (download/verify) · detector ·
                  networks (landmarks, ArcFace, inswapper, GFPGAN) · tracking · blending ·
-                 pipeline · shield · camera · recorder · virtualcam · runtime (threads)
+                 enhance (background GFPGAN) · pipeline · shield · camera · recorder · virtualcam · runtime (threads)
 visage/ui/       theme · icons · widgets · preview · reference_panel · dialogs · main_window
 tests/           test_engine.py, test_ui.py (simulated camera; for automated testing only)
 ```
@@ -196,7 +199,7 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 | Device shows *CPU* although you have an NVIDIA GPU | Update the NVIDIA driver (version 525 or newer), then re-run `install.bat`. `check_system.bat` shows the exact CUDA error. |
 | *Camera unavailable - is it in use by another app?* | Close Teams, Zoom, OBS, the browser and anything else using the camera, then press the rescan button. Also check Windows Settings → Privacy → Camera → *Let desktop apps access your camera*. |
 | Low FPS (often 7-15) and the preview says *Limited by webcam* | The webcam itself sends that few frames, so no GPU can make it faster. Most webcams lengthen the exposure in dim light: turn on **Low-light mode** (Camera section), add light in front of you, or press **Camera settings** and turn off *Low light compensation* / automatic exposure. If the app says the camera has no compressed mode at 1280×720, choose 640×480. |
-| Low FPS on a GPU | Use 1280×720, turn off *High detail* and *Face enhancer*, and keep *Detection resolution* at 320. If the face model can't keep up with the camera, the app turns on *Motion-compensated mode* by itself so the video keeps the camera's frame rate. |
+| Low FPS on a GPU | Use 1280×720, turn off *High detail*, and keep *Detection resolution* at 320. (The *Face enhancer* runs beside the video and gives up GPU time by itself when the video falls behind.) If the face model can't keep up with the camera, the app turns on *Motion-compensated mode* by itself so the video keeps the camera's frame rate. |
 | Low FPS on a CPU | Keep *Motion-compensated mode* on and use 640×480. Real-time quality needs a GPU. |
 | Face flickers or is lost | Improve front lighting, lower *Face detection confidence*, raise *Tracking stability*. |
 | The face *floats* or lags behind your expression | Turn *Motion-compensated mode* off (Performance) if you have an NVIDIA GPU, and keep *Tracking stability* at 0.5 or less. |

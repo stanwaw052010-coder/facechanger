@@ -17,6 +17,7 @@ from . import providers
 from .align import FFHQ_512, estimate_norm, umeyama
 from .blending import MASK_RES, apply_color, box_mask, build_mask, color_stats, paste_back
 from .detector import SCRFD, Face
+from .enhance import SIZE as ENHANCE_SIZE, AsyncEnhancer, EnhanceJob, flow_grey
 from .models import models_dir
 from .networks import GFPGAN, ArcFace, InSwapper, Landmark106
 from .shield import conceal_faces, unswapped_weight
@@ -150,6 +151,8 @@ class FaceSwapPipeline:
         self.swapper_file = swapper_file or self.pick_swapper(self.root, device)
         self.swapper = InSwapper(sess(self.swapper_file), self.root / self.swapper_file)
         self.enhancer: Optional[GFPGAN] = None
+        self.async_enhancer: Optional[AsyncEnhancer] = None   # runs GFPGAN beside the video
+        self.threaded_enhancer = True     # False: tests run the enhancer inline
         self._enhancer_lock = threading.Lock()
         self._enhancer_loading = False
         self._enhancer_error = ""
@@ -194,12 +197,14 @@ class FaceSwapPipeline:
         with self._enhancer_lock:
             if self.enhancer is None:
                 try:
-                    enh = GFPGAN(providers.create_session(str(path), self.device))
+                    enh = GFPGAN(providers.create_session(str(path), self.device, "background"))
                     enh.enhance_aligned(np.full((GFPGAN.SIZE, GFPGAN.SIZE, 3), 127, np.uint8))
                 except Exception as exc:
                     self._enhancer_error = str(exc) or repr(exc)
                     raise
                 self._enhancer_error = ""
+                self.async_enhancer = AsyncEnhancer(enh.enhance_aligned, self.device,
+                                                    threaded=self.threaded_enhancer)
                 self.enhancer = enh
         return True
 
@@ -207,6 +212,12 @@ class FaceSwapPipeline:
         """Non-blocking check for the per-frame path: starts loading GFPGAN in
         the background if needed. Frames are swapped without it meanwhile."""
         if self.enhancer is not None:
+            err = self.async_enhancer.error if self.async_enhancer is not None else None
+            if err:
+                if not self._enhancer_error_shown:
+                    self._enhancer_error_shown = True
+                    raise RuntimeError(f"The face enhancer stopped: {err}")
+                return False
             return True
         if self._enhancer_error:
             if not self._enhancer_error_shown:  # report once, then swap without it
@@ -230,9 +241,19 @@ class FaceSwapPipeline:
     def reset_tracking(self) -> None:
         self.tracker.reset()
         self.history.reset()
+        if self.async_enhancer is not None:
+            self.async_enhancer.reset()
+
+    def close(self, wait: bool = False) -> None:
+        """Stop background work (the enhancer thread) before this pipeline is
+        dropped. ``wait``: until a run in progress has finished."""
+        if self.async_enhancer is not None:
+            self.async_enhancer.close(wait)
 
     def set_source(self, ref: Optional[ReferenceFace]) -> None:
         self.history.reset()
+        if self.async_enhancer is not None:
+            self.async_enhancer.reset()
         if ref is None:
             self._latent, self._source_uid = None, None
         else:
@@ -266,7 +287,8 @@ class FaceSwapPipeline:
         size = crop.shape[0]
         enhanced = False
         if s.enhance and self.enhancer_ready():
-            crop = self._enhance(frame, face.kps, crop, m, s.enhance_strength)
+            crop = self._enhance(frame, face, crop, orig, m, s.enhance_strength,
+                                 time.perf_counter() if t is None else t)
             size = crop.shape[0]
             enhanced = True
         # Steady areas keep last frame's texture (no shimmer); moving ones don't.
@@ -276,7 +298,33 @@ class FaceSwapPipeline:
         return SwapResult(crop=crop, size=size, track_id=face.track_id, created=time.perf_counter(),
                           gen_ms=(time.perf_counter() - t0) * 1000)
 
-    def _enhance(self, frame, kps, crop, m_crop, strength) -> np.ndarray:
+    def _enhance(self, frame, face: Face, crop, orig, m_crop, strength: float,
+                 t: float) -> np.ndarray:
+        """The face with GFPGAN's detail, without waiting for GFPGAN: the
+        newest detail layer is carried onto this frame's face, and this frame
+        is handed to the enhancer if it is free (see enhance.py)."""
+        ae = self.async_enhancer
+        key = (self._source_uid, crop.shape[0])
+        grey = flow_grey(orig)
+        # A pure scale, not cv2.resize: resize uses pixel-area centres and would
+        # shift the face by 1.5 px against the aligned 512 px space.
+        sc = ENHANCE_SIZE / float(crop.shape[0])
+        face_big = cv2.warpAffine(crop, np.float32([[sc, 0, 0], [0, sc, 0]]),
+                                  (ENHANCE_SIZE, ENHANCE_SIZE), flags=cv2.INTER_CUBIC,
+                                  borderMode=cv2.BORDER_REPLICATE)
+        out = ae.apply(face.track_id, face_big, grey, key, t, strength)
+        if ae.wants(face.track_id, t):
+            kps = face.kps.copy()
+            ae.submit(EnhanceJob(face.track_id,
+                                 lambda: self._enhance_input(frame, kps, crop, m_crop),
+                                 grey, key, t))
+        return out
+
+    @staticmethod
+    def _enhance_input(frame, kps, crop, m_crop) -> tuple[np.ndarray, np.ndarray]:
+        """GFPGAN input: the swapped face pasted into the FFHQ-aligned 512 px
+        camera crop, and the transform from that space back to the
+        ArcFace-aligned 512 px space the rest of the pipeline uses."""
         size = crop.shape[0]
         m_ffhq = umeyama(kps, FFHQ_512)
         base = cv2.warpAffine(frame, m_ffhq, (512, 512), flags=cv2.INTER_LINEAR,
@@ -288,12 +336,8 @@ class FaceSwapPipeline:
         alpha = cv2.warpAffine(box_mask(0.3), t_mask, (512, 512), flags=cv2.INTER_LINEAR,
                                borderValue=0.0)
         merged = cv2.blendLinear(warped, base, alpha, 1.0 - alpha)
-        restored = self.enhancer.enhance_aligned(merged)
-        mixed = cv2.addWeighted(restored, strength, merged, 1.0 - strength, 0)
-        a512 = estimate_norm(kps, 512)
-        back = _compose(a512, cv2.invertAffineTransform(m_ffhq))
-        return cv2.warpAffine(mixed, back, (512, 512), flags=cv2.INTER_LINEAR,
-                              borderMode=cv2.BORDER_REPLICATE)
+        back = _compose(estimate_norm(kps, ENHANCE_SIZE), cv2.invertAffineTransform(m_ffhq))
+        return merged, back
 
     def composite(self, frame: np.ndarray, face: Face, result: SwapResult, s: SwapSettings,
                   out: np.ndarray, t: Optional[float] = None) -> None:

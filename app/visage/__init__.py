@@ -15,4 +15,4 @@ _os.environ.setdefault("CUDA_CACHE_MAXSIZE", str(4 * 1024 ** 3))
 APP_NAME = "Visage Live"
 APP_ID = "VisageLive"
 ORG_NAME = "VisageLive"
-__version__ = "1.3.0"
+__version__ = "1.3.1"

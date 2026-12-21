@@ -111,10 +111,14 @@ def provider_config(key: str, device_id: int = 0) -> list:
 def cpu_threads(role: str) -> int:
     """Intra-op thread budget on CPU. The light per-frame models (detector,
     landmarks) and the heavy generator run concurrently in motion-compensated
-    mode, so they get separate budgets instead of each grabbing every core."""
+    mode, so they get separate budgets instead of each grabbing every core.
+    "background" (the face enhancer, which runs beside the frame loop) gets
+    half of the cores."""
     n = os.cpu_count() or 4
     if role == "light":
         return max(1, min(4, n // 2))
+    if role == "background":
+        return max(1, n // 2)
     return max(1, n - 1) if n <= 8 else max(1, n - 2)
 
 
