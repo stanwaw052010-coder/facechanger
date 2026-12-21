@@ -122,7 +122,9 @@ class ProcessingEngine:
         self._async_busy_ms = _Ema(0.2)
         self._async_last: Optional[SwapResult] = None
 
-        self._error_streak = 0
+        # Failures in a row, per thread: in motion-compensated mode the video
+        # thread keeps succeeding while the swap network fails beside it.
+        self._error_streaks = {"frame": 0, "swap": 0}
         self._last_error_t = 0.0
         self._camera_checked = 0.0
 
@@ -180,6 +182,7 @@ class ProcessingEngine:
             self.pipeline = pipe
             self.device = device
             self.pipeline_state = "ready"
+            self._error_streaks = {"frame": 0, "swap": 0}
             with self._async_cond:
                 self._async_results.clear()
             self._emit("pipeline", state="ready", device=device, swapper=pipe.swapper_file,
@@ -442,7 +445,7 @@ class ProcessingEngine:
                     stats.detect_ms = det_e(info["detect_ms"])
                     stats.swap_ms = swap_e(info["swap_ms"])
                     stats.composite_ms = comp_e(max(0.0, info["composite_ms"]))
-                    self._error_streak = 0
+                    self._error_streaks["frame"] = 0
                 except Exception as exc:
                     out = frame
                     swapping = False
@@ -487,7 +490,9 @@ class ProcessingEngine:
                 self._last_orig = frame
             with self._rec_lock:
                 rec = self.recorder
-            if rec is not None:
+            if rec is not None and rec.error:
+                self.stop_recording()      # disk full or codec failure: tell the user now
+            elif rec is not None:
                 rec_frame = out.copy() if (self.add_disclosure and swapping) else out
                 if self.add_disclosure and swapping:
                     draw_disclosure(rec_frame)
@@ -533,14 +538,14 @@ class ProcessingEngine:
         orig = self._fit(frame) if mode == "split" else None
         return FramePacket(pkt.seq, pkt.t, main, orig, stats)
 
-    def _handle_error(self, exc: Exception) -> None:
-        self._error_streak += 1
+    def _handle_error(self, exc: Exception, where: str = "frame") -> None:
+        self._error_streaks[where] += 1
         now = time.perf_counter()
         if now - self._last_error_t > 3.0:
             self._last_error_t = now
             log.error("Processing error: %s\n%s", exc, traceback.format_exc())
             self._emit("error", message=f"Processing error: {exc}")
-        if self._error_streak == 10 and self.device != "cpu":
+        if self._error_streaks[where] == 10 and self.device != "cpu":
             self._emit("notice", message="The GPU keeps failing - switching to CPU.")
             self.load_pipeline("cpu")
 
@@ -581,7 +586,8 @@ class ProcessingEngine:
         if s.face_shield:
             # no usable swapped face yet (or still fading in): blur instead of
             # showing the real one
-            conceal_faces(out, [(f, unswapped_weight(f, res is not None)) for f, res, _ in plan])
+            conceal_faces(out, [(f, 1.0) for f in pipe.others]
+                          + [(f, unswapped_weight(f, res is not None)) for f, res, _ in plan])
         for f, res, valid in plan:
             if res is not None:
                 pipe.composite(frame, f, res, s, out, t_capture, valid=valid)
@@ -629,13 +635,16 @@ class ProcessingEngine:
                         continue
                     new[f.track_id] = pipe.generate(frame, f, s, t_capture)
                 self._async_busy_ms((time.perf_counter() - t0) * 1000)
+                self._error_streaks["swap"] = 0
                 with self._async_cond:
+                    # another reference may have been chosen while this ran
+                    new = {k: r for k, r in new.items() if r.source_uid == pipe.source_uid}
                     if pipe is self.pipeline:
                         self._async_results.update(new)
                         if faces and faces[0].track_id in new:
                             self._async_last = new[faces[0].track_id]
             except Exception as exc:
-                self._handle_error(exc)
+                self._handle_error(exc, "swap")
             finally:
                 with self._async_cond:
                     self._async_job = None

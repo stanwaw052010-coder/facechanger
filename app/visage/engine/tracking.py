@@ -28,6 +28,7 @@ consistent with each other while the head moves.
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -116,6 +117,27 @@ def _box_points(b: np.ndarray) -> np.ndarray:
     return np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], np.float64)
 
 
+def pick_same_face(last: Optional[np.ndarray], faces: list[Face]) -> Face:
+    """The detection that continues ``last`` (box of the face in the previous
+    frame): the best overlap, or after a quick move the nearest face of about
+    the same size. Without one, the largest face."""
+    if last is not None:
+        best = max(faces, key=lambda f: _iou(last, f.bbox))
+        if _iou(last, best.bbox) > 0.1:
+            return best
+        size = math.sqrt(max((last[2] - last[0]) * (last[3] - last[1]), 1.0))
+        c = np.array([last[0] + last[2], last[1] + last[3]]) * 0.5
+
+        def dist(f):
+            b = f.bbox
+            return float(np.hypot(*(np.array([b[0] + b[2], b[1] + b[3]]) * 0.5 - c))) / size
+
+        near = [f for f in faces if dist(f) < 2.0 and 0.5 < math.sqrt(max(f.area, 1.0)) / size < 2.0]
+        if near:
+            return min(near, key=dist)
+    return max(faces, key=lambda f: f.area)
+
+
 @dataclass
 class _Track:
     tid: int
@@ -137,14 +159,16 @@ class FaceTracker:
 
     FADE_IN_FRAMES = 4
 
-    def __init__(self):
+    def __init__(self, hold_frames: int = 2):
         self._tracks: list[_Track] = []
         self._next_id = 1
         self.stability = 0.5
-        self.hold_frames = 2
+        self.hold_frames = hold_frames
+        self._lock = threading.Lock()   # reset() comes from the UI thread
 
     def reset(self):
-        self._tracks.clear()
+        with self._lock:
+            self._tracks = []
 
     def _params(self):
         """(pose, expression) One-Euro (min_cutoff, beta).
@@ -232,6 +256,10 @@ class FaceTracker:
 
     def update(self, faces: list[Face], t: float) -> list[Face]:
         """Associate detections with tracks and return stabilised faces."""
+        with self._lock:
+            return self._update(faces, t)
+
+    def _update(self, faces: list[Face], t: float) -> list[Face]:
         (pmc, pb), (smc, sb, sd) = self._params()
         unmatched = list(range(len(faces)))
         pairs = []

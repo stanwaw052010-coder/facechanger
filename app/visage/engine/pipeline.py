@@ -23,7 +23,7 @@ from .models import models_dir
 from .networks import GFPGAN, ArcFace, InSwapper, Landmark106
 from .shield import conceal_faces, unswapped_weight
 from .temporal import FaceHistory
-from .tracking import FaceTracker
+from .tracking import FaceTracker, pick_same_face
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +61,7 @@ class SwapResult:
     gen_ms: float = 0.0
     grey: Optional[np.ndarray] = None   # camera's aligned face crop it was made from (flow_grey)
     grey_size: int = 0                  # ...aligned at this size before flow_grey
+    source_uid: Optional[int] = None    # reference face it shows
 
 
 @dataclass
@@ -161,9 +162,12 @@ class FaceSwapPipeline:
         self._enhancer_error = ""
         self._enhancer_error_shown = False
         self.tracker = FaceTracker()
+        self.others: list[Face] = []      # faces in view that are not being swapped
+        self._other_tracker = FaceTracker(hold_frames=10)
+        self._primary: Optional[np.ndarray] = None   # box of the face being swapped
         self.history = FaceHistory()
-        self._latent: Optional[np.ndarray] = None
-        self._source_uid = None
+        # (latent, uid) in one tuple: the UI thread replaces it while a face is generated
+        self._source: tuple[Optional[np.ndarray], Optional[int]] = (None, None)
         self.load_seconds = time.perf_counter() - t0
         log.info("Pipeline on %s ready in %.1fs (swapper %s)", device, self.load_seconds,
                  self.swapper_file)
@@ -243,6 +247,8 @@ class FaceSwapPipeline:
 
     def reset_tracking(self) -> None:
         self.tracker.reset()
+        self._other_tracker.reset()
+        self._primary = None
         self.history.reset()
         if self.async_enhancer is not None:
             self.async_enhancer.reset()
@@ -258,19 +264,30 @@ class FaceSwapPipeline:
         if self.async_enhancer is not None:
             self.async_enhancer.reset()
         if ref is None:
-            self._latent, self._source_uid = None, None
+            self._source = (None, None)
         else:
-            self._latent = self.swapper.latent(ref.embedding)
-            self._source_uid = ref.uid
+            self._source = (self.swapper.latent(ref.embedding), ref.uid)
 
     @property
     def has_source(self) -> bool:
-        return self._latent is not None
+        return self._source[0] is not None
+
+    @property
+    def source_uid(self) -> Optional[int]:
+        return self._source[1]
 
     # --------------------------------------------------------------- stages
     def analyze(self, frame: np.ndarray, s: SwapSettings, t: float) -> list[Face]:
-        faces = self.detector.detect(frame, s.det_threshold, s.det_size,
-                                     max_faces=0 if s.swap_all_faces else 1)
+        faces = self.detector.detect(frame, s.det_threshold, s.det_size)
+        others: list[Face] = []
+        if faces and not s.swap_all_faces:
+            # Stay with the same person. "The largest face" would jump to
+            # somebody who leans closer and leave the user's real face in view.
+            main = pick_same_face(self._primary, faces)
+            self._primary = main.bbox.copy()
+            others = [f for f in faces if f is not main]
+            faces = [main]
+        self.others = self._other_tracker.update(others, t) if s.face_shield else []
         need_lmk = s.precise_mask or s.keep_mouth or s.show_overlay
         if need_lmk:
             for f in faces:
@@ -281,7 +298,7 @@ class FaceSwapPipeline:
     def generate(self, frame: np.ndarray, face: Face, s: SwapSettings,
                  t: Optional[float] = None) -> SwapResult:
         """``t``: capture time of ``frame`` (perf_counter clock)."""
-        latent = self._latent
+        latent, uid = self._source
         if latent is None:
             raise RuntimeError("No reference face selected")
         t0 = time.perf_counter()
@@ -291,25 +308,25 @@ class FaceSwapPipeline:
         grey = flow_grey(orig)
         enhanced = False
         if s.enhance and self.enhancer_ready():
-            crop = self._enhance(frame, face, crop, grey, m, s.enhance_strength,
+            crop = self._enhance(frame, face, crop, grey, m, uid, s.enhance_strength,
                                  time.perf_counter() if t is None else t)
             size = crop.shape[0]
             enhanced = True
         # Steady areas keep last frame's texture (no shimmer); moving ones don't.
         crop = self.history.smooth_face(face.track_id, crop, orig,
-                                        (size, self._source_uid, boost, enhanced),
+                                        (size, uid, boost, enhanced),
                                         temporal_strength(s.stability), t)
         return SwapResult(crop=crop, size=size, track_id=face.track_id, created=time.perf_counter(),
                           gen_ms=(time.perf_counter() - t0) * 1000, grey=grey,
-                          grey_size=orig.shape[0])
+                          grey_size=orig.shape[0], source_uid=uid)
 
-    def _enhance(self, frame, face: Face, crop, grey, m_crop, strength: float,
+    def _enhance(self, frame, face: Face, crop, grey, m_crop, uid, strength: float,
                  t: float) -> np.ndarray:
         """The face with GFPGAN's detail, without waiting for GFPGAN: the
         newest detail layer is carried onto this frame's face, and this frame
         is handed to the enhancer if it is free (see enhance.py)."""
         ae = self.async_enhancer
-        key = (self._source_uid, crop.shape[0])
+        key = (uid, crop.shape[0])
         # A pure scale, not cv2.resize: resize uses pixel-area centres and would
         # shift the face by 1.5 px against the aligned 512 px space.
         sc = ENHANCE_SIZE / float(crop.shape[0])
@@ -389,7 +406,8 @@ class FaceSwapPipeline:
         out = frame.copy()
         if s.face_shield:
             # faces still fading in must not reveal the real face underneath
-            conceal_faces(out, [(f, unswapped_weight(f)) for f in faces])
+            conceal_faces(out, [(f, 1.0) for f in self.others]
+                          + [(f, unswapped_weight(f)) for f in faces])
         gen_ms = 0.0
         for f in faces:
             res = self.generate(frame, f, s, t)

@@ -188,7 +188,8 @@ class MainWindow(QMainWindow):
         vc.addWidget(self.obs_btn)
         self.shield_row = ToggleRow("Face shield",
                                     "Blur the picture instead of ever showing your real face "
-                                    "when the swap can't keep up", True)
+                                    "when the swap can't keep up. Other faces in view "
+                                    "are blurred too", True)
         vc.addWidget(self.shield_row)
         self.vmirror_row = ToggleRow("Mirror for viewers",
                                      "Off: viewers see you the right way round, like in calls",
@@ -217,7 +218,7 @@ class MainWindow(QMainWindow):
         sw.addWidget(self.precise_row)
         self.mouth_row = ToggleRow("Keep my mouth", "Show your real teeth and tongue when talking", False)
         sw.addWidget(self.mouth_row)
-        self.all_row = ToggleRow("Swap every face", "Otherwise only the largest face is swapped", False)
+        self.all_row = ToggleRow("Swap every face", "Otherwise one face is swapped, and it stays the same person", False)
         sw.addWidget(self.all_row)
         self.boost_row = ToggleRow("High detail (256 px)",
                                   "About 40% sharper face, 4× the GPU work · on by itself "
@@ -748,7 +749,10 @@ class MainWindow(QMainWindow):
                                         "success", "Show",
                                         lambda: open_in_file_manager(path, select=True), 6000)
             elif st == "error":
-                self.toast.show_message(f"Recording failed: {data.get('message')}", "error")
+                self.rec_btn.setChecked(False)     # it stopped by itself
+                self._set_rec_text()
+                self.preview.set_recording(False)
+                self.toast.show_message(f"Recording stopped: {data.get('message')}.", "error", ms=8000)
         elif kind == "vcam":
             self._on_vcam(data)
         elif kind == "camera_slow":
@@ -776,10 +780,10 @@ class MainWindow(QMainWindow):
             self.toast.show_message(data["message"], "error", ms=5000)
 
     def _set_camera_chip(self, status: str, message: str) -> None:
-        self._camera_status = status
+        was, self._camera_status = self._camera_status, status
         self.cam_settings_btn.setEnabled(status == "live" and self.engine.camera_settings_available)
         if status == "live":
-            if self._camera_status != "live":
+            if was != "live":
                 self._speed_grace(6.0)
             self.chip_camera.set(f"Live · {message.split(' via ')[0]}", theme.SUCCESS, True, message)
             self.preview.status_text = ""

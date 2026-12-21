@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.4" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.4-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.5-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -51,7 +51,7 @@ No cloud, no subscription, no "free for 3 days". Everything runs on your compute
 | 😉 **Real expressions** | Blinks, smiles, speech and head turns carry over to the new face. You can keep your own mouth (teeth and tongue) so speech looks fully natural. |
 | 🧲 **The face stays put** | Version 1.3 smooths head motion and expressions separately. In our test, face drift dropped by 58% and jitter while talking by 71%. |
 | 🌙 **Dark room? Fine** | Low-light mode holds up to 30 fps in a dim room, where a typical webcam drops to 15 (if your camera allows manual exposure). |
-| 🛡️ **Face shield** | If the swap can't keep up, the picture is blurred. Your real face never leaks on air, not even for a second. |
+| 🛡️ **Face shield** | If the swap can't keep up, the picture is blurred. If somebody else is in view, their face is blurred and the swap stays on you. The shield greatly lowers the risk of showing your real face, but it is not a guarantee. |
 | 🔒 **100% local** | Not a single frame leaves your PC. The internet is only needed during setup to download the models. |
 | 🧠 **Auto quality** | Turns on 256 px detail on NVIDIA by itself and steps it down if the GPU can't keep up. Optional GFPGAN face enhancement runs on its own thread since 1.3.1, so the video never waits for it. |
 | 🎬 **One-click recording** | MP4 and PNG straight from the app, plus a before/after slider view. Ready-made content for TikTok and Reels. |
@@ -150,6 +150,10 @@ Update to 1.3.3. On graphics cards that run through DirectML (the top right corn
 Update to 1.3.4. The face mask reaches onto the forehead above the brows, and the network redraws everything inside the mask at 128 px, so hair lying on the forehead came out as a blurry smudge. Now every frame the app compares the forehead with the skin on your cheeks, and wherever there is hair rather than skin above the brows, the camera's real picture stays. A bare forehead is left alone. It works while <b>Precise face mask</b> is on (<i>Face swap</i> section, on by default).
 </details>
 
+<details><summary><b>Why is the person next to me blurred?</b></summary><br>
+That is <b>Face shield</b>. Since 1.3.5 it blurs every face that is not being swapped. Before, the app swapped the largest face in view: when somebody leaned closer to the camera, the swap moved to them and your own face was left uncovered. Now the swap stays on you. To show a guest, turn on <b>Swap every face</b> or turn the shield off.
+</details>
+
 <details><summary><b>Does it work without NVIDIA?</b></summary><br>
 Yes: AMD and Intel run through DirectML, and any modern CPU works in a lighter mode. For a smooth stream you do need a GPU, though: on the CPU the face itself updates about once a second.
 </details>
@@ -198,4 +202,4 @@ The Visage Live code is released under the **[MIT License](LICENSE)**: you can u
 
 The AI models are not covered by it: the app downloads them separately and each keeps its own licence. The InsightFace models are for **non-commercial use only**; GFPGAN is Apache-2.0. Details in [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.4 · Windows 10 and 11 · made for streamers</sub></p>
+<p align="center"><sub>Visage Live 1.3.5 · Windows 10 and 11 · made for streamers</sub></p>

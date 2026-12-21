@@ -50,7 +50,7 @@ def start(out: Optional[TextIO]) -> None:
                 # The whole process was suspended (sleep, debugger): every
                 # thread "stalled" at once. Start counting afresh.
                 with _lock:
-                    for n in _beats:
+                    for n in list(_beats):
                         _beats[n] = now
                 last = now
                 continue

@@ -88,6 +88,9 @@ def _ascii_safe_dir(directory: Path) -> Path | None:
     return None
 
 
+MIN_FREE_BYTES = 100 * 1024 * 1024    # stop recording before the disk is full
+
+
 class VideoRecorder:
     def __init__(self, path: Path, size: tuple[int, int], fps: float = 30.0):
         self.path = Path(path)
@@ -115,13 +118,23 @@ class VideoRecorder:
             w.release()
         raise IOError("No usable video codec found (mp4v/XVID/MJPG)")
 
+    def _disk_low(self) -> bool:
+        try:
+            return shutil.disk_usage(self.path.parent).free < MIN_FREE_BYTES
+        except OSError:
+            return False
+
     def start(self) -> None:
+        if self._disk_low():
+            raise IOError("the disk is almost full")
         self._writer = self._open_writer()
         self.started_at = time.perf_counter()
         self._thread = threading.Thread(target=self._run, name="recorder", daemon=True)
         self._thread.start()
 
     def push(self, frame: np.ndarray, t: float) -> None:
+        if self.error:
+            return
         try:
             self._q.put_nowait((frame, t))
         except queue.Full:
@@ -132,7 +145,14 @@ class VideoRecorder:
         return time.perf_counter() - self.started_at if self.started_at else 0.0
 
     def stop(self) -> Path:
-        self._q.put(None)
+        # The encoder thread may be gone (disk full, codec failure) with the
+        # queue still full: a plain put() would then block the UI for ever.
+        while self._thread is not None and self._thread.is_alive():
+            try:
+                self._q.put(None, timeout=0.2)
+                break
+            except queue.Full:
+                continue
         if self._thread is not None:
             self._thread.join(timeout=10)
         final = self._final_dir / self.path.name
@@ -147,6 +167,8 @@ class VideoRecorder:
     def _run(self) -> None:
         written = 0
         t0 = self.started_at
+        next_check = 0.0
+        prev: Optional[np.ndarray] = None
         try:
             while True:
                 item = self._q.get()
@@ -155,13 +177,28 @@ class VideoRecorder:
                 frame, t = item
                 if (frame.shape[1], frame.shape[0]) != self.size:
                     frame = cv2.resize(frame, self.size, interpolation=cv2.INTER_AREA)
+                # OpenCV does not report a full disk: the file would just be
+                # unreadable. Stop while there is room to finish it properly.
+                if t >= next_check:
+                    next_check = t + 1.0
+                    if self._disk_low():
+                        raise IOError("the disk is almost full. What was recorded so far is saved")
                 due = int((t - t0) * self.fps) + 1
-                repeats = min(max(due - written, 0), int(self.fps))  # cap gaps at 1 s
+                longest = max(1, int(self.fps))
+                if due - written > longest:
+                    # The camera was away: hold the last picture for a second
+                    # and cut the rest, instead of stretching the next frames.
+                    t0 += (due - written - longest) / self.fps
+                    due = written + longest
+                repeats = max(due - written, 0)
                 if written == 0:
                     repeats = max(repeats, 1)
-                for _ in range(repeats):
-                    self._writer.write(frame)
+                for k in range(repeats):
+                    # a long pause belongs to the picture before it
+                    held = prev if prev is not None and repeats > 3 and k < repeats - 1 else frame
+                    self._writer.write(held)
                     written += 1
+                prev = frame
         except Exception as exc:  # pragma: no cover - disk / codec failures
             self.error = str(exc)
             log.exception("Recording failed")

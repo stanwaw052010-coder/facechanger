@@ -107,7 +107,7 @@ python run.py
 | Sharpness / Edge softness | Detail of the pasted face / feathering of the blend boundary |
 | Precise face mask | Blends along your face outline (106 landmarks) instead of an oval |
 | Keep my mouth | Shows your real mouth (teeth, tongue); looks more natural while talking |
-| Swap every face | Swaps all faces in view instead of only the largest |
+| Swap every face | Swaps all faces in view. Off: one face is swapped, and the app stays with the same person when somebody else comes closer |
 | High detail (256 px) | Runs the generator on 4 sub-images: about 40% sharper on a webcam close-up, at 4× the GPU work. On by itself on NVIDIA GPUs (*auto quality*), and switched off again if the GPU can't keep the camera's frame rate. Once you set it yourself, the app leaves it alone |
 | Face enhancer (GFPGAN) | Restores fine detail (skin, eyes, teeth). Since 1.3.1 it runs on its own thread beside the video, so switching it on does not lower the frame rate: between enhancer updates its detail follows your face (optical flow), and fades out where it can't (a mouth opening, a hand in front of the face). The stats line shows how many updates per second your PC manages (*Enhance n/s*). If the video falls behind the camera, the enhancer gives up GPU time first. Needs the optional model; GPU recommended |
 | Compute device | NVIDIA CUDA / DirectML / CPU. Only devices that passed a real test can be selected |
@@ -119,7 +119,7 @@ python run.py
 | Show tracking overlay | Draws the detected box and landmarks |
 | Screenshot / Record | Saves a PNG or MP4 of the processed output, by default to `Pictures\Visage Live` |
 | Virtual Cam | Sends the processed video to the *OBS Virtual Camera* device (see section 4.1) |
-| Face shield | Blurs the picture instead of showing your real face whenever the swap cannot be shown |
+| Face shield | Blurs the picture instead of showing your real face whenever the swap cannot be shown. Faces that are not being swapped are blurred too; turn on *Swap every face* or turn the shield off to show a guest |
 | Mirror for viewers | Off by default: viewers see you the right way round, like in any video call |
 | AI-generated label | Small *"AI-generated face"* tag on screenshots, recordings and the virtual camera |
 
@@ -146,7 +146,7 @@ Good to know:
 * Your real webcam can usually be used by only one program at a time. Leave it to Visage Live and select *OBS Virtual Camera* everywhere else. Visage Live refuses to use *OBS Virtual Camera* as its own input, because that would feed its output back into itself.
 * The virtual camera sends the full output resolution (e.g. 1280×720) at the rate frames are processed, with no extra buffering; the hand-over takes under 1 ms.
 * When you press *Stop Camera*, viewers see a *Camera paused* card. If the webcam disconnects, they see *Waiting for the camera...* until it is back. They never see a frozen face.
-* **Face shield** (on by default) protects your identity on air. Whenever the swapped face cannot be shown, the picture is blurred instead of showing your real face. That happens while the models are still loading, while a new swapped face is being prepared, when your head is turned too far for the detector, when your face is covered, or when nobody is in view.
+* **Face shield** (on by default) protects your identity on air. Whenever the swapped face cannot be shown, the picture is blurred instead of showing your real face. That happens while the models are still loading, while a new swapped face is being prepared, when your head is turned too far for the detector, when your face is covered, or when nobody is in view. Other people in the picture are blurred too, and the swap stays with the same person when somebody comes closer. No automatic protection is perfect: don't make it your only safeguard.
 * For a smooth stream you need a GPU. On a CPU the swapped face itself updates only about once a second (motion-compensated mode keeps it moving with your head).
 * Linux: create a v4l2loopback device (`sudo modprobe v4l2loopback devices=1 exclusive_caps=1`). macOS: OBS 30 or newer provides the virtual camera.
 
@@ -185,7 +185,8 @@ visage/engine/   providers (CUDA/DirectML/CPU probing) · models (download/verif
                  enhance (background GFPGAN) · motion (carrying a face to a later frame) · pipeline ·
                  shield · camera · recorder · virtualcam · runtime (threads)
 visage/ui/       theme · icons · widgets · preview · reference_panel · dialogs · main_window
-tests/           test_engine.py, test_ui.py (simulated camera; for automated testing only), test_motion.py
+tests/           test_engine.py, test_ui.py (simulated camera; for automated testing only), test_motion.py,
+                 test_regressions.py (bugs that must not come back; needs no models)
 ```
 
 ## 6. Troubleshooting
@@ -206,6 +207,7 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 | The face *floats* or lags behind your expression | Turn *Motion-compensated mode* off (Performance) if you have an NVIDIA GPU, and keep *Tracking stability* at 0.5 or less. |
 | When I turn my head, a front-facing face is pasted beside it, with square edges | That was motion-compensated mode reusing a face made before the turn; fixed in 1.3.2. Update, and on an NVIDIA GPU turn *Motion-compensated mode* off under Performance if it is on. |
 | A fringe or hair on the forehead turns into a dark blurry smudge | Fixed in 1.3.4: above the brows, wherever the camera shows hair rather than skin, the real picture stays. Keep *Precise face mask* on (Face swap section). |
+| A person next to me is blurred | That is *Face shield* (since 1.3.5): it hides every face that is not being swapped. Turn on *Swap every face*, or turn the shield off, to show a guest. |
 | Visible edge or colour mismatch | Raise *Skin & lighting match* and *Edge softness*. Use a well-lit, front-facing reference photo. |
 | *No virtual camera driver found* | Install OBS Studio (free) from obsproject.com, then turn *Virtual Cam* off and on again. |
 | *The OBS Virtual Camera is busy* | OBS's own *Start Virtual Camera* is on. Stop it in OBS; Visage Live reconnects on its own. |

@@ -206,6 +206,9 @@ def _download(url: str, dest: Path, expected_size: int, progress: Optional[Progr
     if done > expected_size:
         part.unlink()
         done = 0
+    if done == expected_size:   # interrupted after the last byte: nothing left to ask for
+        os.replace(part, dest)
+        return
     headers = {"User-Agent": "VisageLive-model-installer/1.0"}
     if done:
         headers["Range"] = f"bytes={done}-"

@@ -361,12 +361,15 @@ class CameraStream:
             except Exception:
                 self.settings_open = False
 
+    def _v4l2(self) -> bool:
+        return (not IS_WIN) and self._api == getattr(cv2, "CAP_V4L2", -2)
+
     def _apply_exposure(self, cap: cv2.VideoCapture) -> None:
         """Runs on the capture thread. Property values differ per backend:
         DirectShow / Media Foundation take log2 seconds (-5 = 1/32 s) and 0/1
         for manual/auto; V4L2 takes 100 µs units and 1 (manual) / 3 (auto)."""
         self._exposure_request = False
-        v4l2 = (not IS_WIN) and self._api == getattr(cv2, "CAP_V4L2", -2)
+        v4l2 = self._v4l2()
         ok = False
         try:
             if self.low_light:
@@ -399,7 +402,7 @@ class CameraStream:
         if self.low_light:
             self._notify("exposure_ok" if ok else "exposure_failed")
 
-    def _release(self, cap: cv2.VideoCapture) -> None:
+    def _release(self, cap: cv2.VideoCapture, restore: bool = True) -> None:
         """Release the device. OpenCV's DirectShow settings window keeps a pointer
         to the device: releasing it while that window is open can crash when
         the window closes, so wait for the user to close it first."""
@@ -411,6 +414,14 @@ class CameraStream:
             except Exception:
                 pass
         self.settings_open = False
+        if restore and self._exposure_changed:
+            # The exposure mode is stored in the camera, not in this app: left
+            # on manual, the picture stays dark in every other program.
+            try:
+                cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 3 if self._v4l2() else 1)
+                self._exposure_changed = False
+            except Exception as exc:
+                log.info("Camera %s: exposure not restored: %s", self.index, exc)
         cap.release()
 
     def _notify(self, kind: str) -> None:
@@ -493,4 +504,5 @@ class CameraStream:
                 self._spawn()
         finally:
             if cap is not None:
-                self._release(cap)
+                # a stalled thread that was replaced must not touch the new one's exposure
+                self._release(cap, restore=not self._running or gen == self._gen)
