@@ -109,6 +109,13 @@ Vertical 9:16 videos, 46 seconds each, for TikTok, Reels, Shorts and Telegram ch
 - [Promo in English](promo/visage_live_ad_en.mp4)
 - [Russian version with voiceover](promo/visage_live_ad_ru.mp4)
 
+## 📰 How it works
+
+Two articles on Habr (in Russian) about what's inside:
+
+- [Why the face “floats” in real-time face swap, and how I fixed it](https://habr.com/ru/articles/1122494/): why the face jitters, lags behind the head and “boils”, and how that was fixed.
+- [I sped up a neural network exactly 1× and the video stopped lagging](https://habr.com/ru/articles/1123092/): how the GFPGAN enhancer stopped eating the frame rate.
+
 ## ❓ FAQ
 
 <details><summary><b>Is it really free? What's the catch?</b></summary><br>
