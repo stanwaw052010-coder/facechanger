@@ -21,6 +21,7 @@ vcam thread     -> feeds the virtual webcam (OBS Virtual Camera / v4l2loopback)
 from __future__ import annotations
 
 import collections
+import dataclasses
 import logging
 import threading
 import time
@@ -36,6 +37,8 @@ from . import providers
 from .camera import CameraStream
 from .lowlight import LowLightBoost
 from .models import models_dir, required_ready
+from .align import estimate_norm
+from .motion import aligned_grey, carry_face
 from .pipeline import FaceSwapPipeline, ReferenceAnalyzer, ReferenceFace, SwapResult, SwapSettings, draw_overlay
 from .recorder import VideoRecorder, draw_disclosure, save_image, timestamped
 from .shield import FrameShield, blur_frame, conceal_faces, unswapped_weight
@@ -555,16 +558,20 @@ class ProcessingEngine:
             if res is None and len(faces) == 1 and last is not None \
                     and time.perf_counter() - last.created < 3.0:
                 # Track was re-created (e.g. swap was paused): the generated face
-                # lives in aligned space, so the latest one is still valid.
+                # lives in aligned space, so the latest one may still be valid.
                 res = last
-            plan.append((f, res))
-        if s.face_shield:
-            # no swapped face yet (or still fading in): blur instead of
-            # showing the real one
-            conceal_faces(out, [(f, unswapped_weight(f, res is not None)) for f, res in plan])
-        for f, res in plan:
+            valid = None
             if res is not None:
-                pipe.composite(frame, f, res, s, out, t_capture)
+                carried = self._carry(frame, f, res)
+                res, valid = carried if carried is not None else (None, None)
+            plan.append((f, res, valid))
+        if s.face_shield:
+            # no usable swapped face yet (or still fading in): blur instead of
+            # showing the real one
+            conceal_faces(out, [(f, unswapped_weight(f, res is not None)) for f, res, _ in plan])
+        for f, res, valid in plan:
+            if res is not None:
+                pipe.composite(frame, f, res, s, out, t_capture, valid=valid)
         with self._async_cond:
             for tid in list(self._async_results):
                 if tid not in live_ids:
@@ -575,6 +582,22 @@ class ProcessingEngine:
         return out, {"faces": len(faces), "detect_ms": (t1 - t0) * 1000,
                      "swap_ms": self._async_busy_ms.value or 0.0,
                      "composite_ms": (t2 - t1) * 1000}
+
+    @staticmethod
+    def _carry(frame: np.ndarray, face, res: SwapResult):
+        """The newest generated face, carried to this frame: (result, validity
+        map or None), or None when it shows another view of the face (the head
+        turned since) and must not be used. See motion.py."""
+        if res.grey is None or not res.grey_size:
+            return res, None
+        grey_now = aligned_grey(frame, estimate_norm(face.kps, res.grey_size), res.grey_size)
+        carried = carry_face(res.crop, res.grey, grey_now)
+        if carried is None:
+            return None
+        crop, valid = carried
+        if crop is not res.crop:
+            res = dataclasses.replace(res, crop=crop)
+        return res, valid
 
     def _async_loop(self, gen: int) -> None:
         while self._running and gen == self._run_gen:

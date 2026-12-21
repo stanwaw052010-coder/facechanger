@@ -150,9 +150,28 @@ def color_match(swapped: np.ndarray, original: np.ndarray, mask: np.ndarray,
     return apply_color(swapped, color_stats(swapped, original, mask), strength)
 
 
+def cover(img: np.ndarray, cells: int = 10) -> np.ndarray:
+    """Coarse, blurred copy of ``img``: shapes and colours stay, a face in it
+    is not recognisable."""
+    h, w = img.shape[:2]
+    cw = max(2, int(cells))
+    ch = max(2, int(round(cw * h / float(max(w, 1)))))
+    small = cv2.resize(img, (cw, ch), interpolation=cv2.INTER_AREA)
+    # Blur at 8 px per cell, then stretch: same look as blurring at full
+    # size, at a fraction of the cost.
+    mid = cv2.resize(small, (cw * 8, ch * 8), interpolation=cv2.INTER_LINEAR)
+    mid = cv2.GaussianBlur(mid, (0, 0), 8.0 / 2.5)
+    return cv2.resize(mid, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
 def paste_back(frame: np.ndarray, crop: np.ndarray, mask: np.ndarray,
-               m_frame_to_crop: np.ndarray, opacity: float, sharpen: float = 0.0) -> None:
+               m_frame_to_crop: np.ndarray, opacity: float, sharpen: float = 0.0,
+               gap: np.ndarray | None = None) -> None:
     """Warp ``crop`` back into ``frame`` (in place), blending with ``mask``.
+
+    ``gap`` (MASK_RES, like ``mask``): face area the crop does not cover right
+    now. It is filled with a coarse blur of the frame first, so the real face
+    does not show there.
 
     Only the region of the frame covered by the crop is touched.
     """
@@ -187,4 +206,13 @@ def paste_back(frame: np.ndarray, crop: np.ndarray, mask: np.ndarray,
     if opacity < 1.0:
         alpha *= opacity
     roi = frame[y0:y1, x0:x1]
+    if gap is not None:
+        a_gap = cv2.warpAffine(gap, im_mask, (rw, rh), flags=cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
+        if opacity < 1.0:
+            a_gap *= opacity
+        if float(a_gap.max()) > 0.02:
+            # the region spans the aligned crop: ~9 cells across the face, so
+            # it is unrecognisable but keeps the face's colours
+            roi = cv2.blendLinear(cover(roi, 11), roi, a_gap, 1.0 - a_gap)
     frame[y0:y1, x0:x1] = cv2.blendLinear(fake, roi, alpha, 1.0 - alpha)

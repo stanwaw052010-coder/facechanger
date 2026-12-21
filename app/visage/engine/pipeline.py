@@ -14,8 +14,9 @@ import cv2
 import numpy as np
 
 from . import providers
-from .align import FFHQ_512, estimate_norm, umeyama
-from .blending import MASK_RES, apply_color, box_mask, build_mask, color_stats, paste_back
+from .align import FFHQ_512, estimate_norm, transform_points, umeyama
+from .blending import (MASK_RES, apply_color, box_mask, build_mask, color_stats, mouth_mask,
+                       paste_back)
 from .detector import SCRFD, Face
 from .enhance import SIZE as ENHANCE_SIZE, AsyncEnhancer, EnhanceJob, flow_grey
 from .models import models_dir
@@ -58,6 +59,8 @@ class SwapResult:
     track_id: int
     created: float
     gen_ms: float = 0.0
+    grey: Optional[np.ndarray] = None   # camera's aligned face crop it was made from (flow_grey)
+    grey_size: int = 0                  # ...aligned at this size before flow_grey
 
 
 @dataclass
@@ -285,9 +288,10 @@ class FaceSwapPipeline:
         boost = 2 if s.detail_boost else 1
         crop, orig, m = self.swapper.swap(frame, face.kps, latent, boost)
         size = crop.shape[0]
+        grey = flow_grey(orig)
         enhanced = False
         if s.enhance and self.enhancer_ready():
-            crop = self._enhance(frame, face, crop, orig, m, s.enhance_strength,
+            crop = self._enhance(frame, face, crop, grey, m, s.enhance_strength,
                                  time.perf_counter() if t is None else t)
             size = crop.shape[0]
             enhanced = True
@@ -296,16 +300,16 @@ class FaceSwapPipeline:
                                         (size, self._source_uid, boost, enhanced),
                                         temporal_strength(s.stability), t)
         return SwapResult(crop=crop, size=size, track_id=face.track_id, created=time.perf_counter(),
-                          gen_ms=(time.perf_counter() - t0) * 1000)
+                          gen_ms=(time.perf_counter() - t0) * 1000, grey=grey,
+                          grey_size=orig.shape[0])
 
-    def _enhance(self, frame, face: Face, crop, orig, m_crop, strength: float,
+    def _enhance(self, frame, face: Face, crop, grey, m_crop, strength: float,
                  t: float) -> np.ndarray:
         """The face with GFPGAN's detail, without waiting for GFPGAN: the
         newest detail layer is carried onto this frame's face, and this frame
         is handed to the enhancer if it is free (see enhance.py)."""
         ae = self.async_enhancer
         key = (self._source_uid, crop.shape[0])
-        grey = flow_grey(orig)
         # A pure scale, not cv2.resize: resize uses pixel-area centres and would
         # shift the face by 1.5 px against the aligned 512 px space.
         sc = ENHANCE_SIZE / float(crop.shape[0])
@@ -340,11 +344,27 @@ class FaceSwapPipeline:
         return merged, back
 
     def composite(self, frame: np.ndarray, face: Face, result: SwapResult, s: SwapSettings,
-                  out: np.ndarray, t: Optional[float] = None) -> None:
+                  out: np.ndarray, t: Optional[float] = None,
+                  valid: Optional[np.ndarray] = None) -> None:
+        """Paste ``result`` onto ``out``. ``valid``: where the (carried) result
+        is right for this frame (see motion.py), 1 = everywhere. Where it is
+        not, the face fades out there; with the face shield on, a blur shows
+        through instead of the real face (the mouth excepted: real lips and
+        teeth while talking look natural and do not identify anyone)."""
         size = result.size
         m = estimate_norm(face.kps, size)
         mask = build_mask(face.landmarks, m, size, s.edge_softness,
                           1.0 if s.keep_mouth else 0.0, precise=s.precise_mask)
+        gap = None
+        if valid is not None:
+            v = cv2.resize(valid, (MASK_RES, MASK_RES), interpolation=cv2.INTER_LINEAR)
+            held = mask * v
+            if s.face_shield:
+                gap = mask - held
+                if face.landmarks is not None:
+                    m_r = m * (MASK_RES / float(size))
+                    gap *= 1.0 - mouth_mask(transform_points(face.landmarks, m_r))
+            mask = held
         crop = result.crop
         if s.color_match > 0:
             ref = cv2.warpAffine(frame, m, (size, size), flags=cv2.INTER_LINEAR,
@@ -353,7 +373,7 @@ class FaceSwapPipeline:
             stats = self.history.smooth_colour(face.track_id, color_stats(crop, ref, mask), 0.35,
                                                t)
             crop = apply_color(crop, stats, s.color_match)
-        paste_back(out, crop, mask, m, s.opacity * face.presence, s.sharpness)
+        paste_back(out, crop, mask, m, s.opacity * face.presence, s.sharpness, gap=gap)
 
     # ------------------------------------------------------------- one call
     def process(self, frame: np.ndarray, s: SwapSettings, t: float) -> tuple[np.ndarray, dict]:

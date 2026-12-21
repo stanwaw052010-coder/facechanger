@@ -66,6 +66,10 @@ class MainWindow(QMainWindow):
         self._vcam_announced = False
         self._metrics_compact = False
         self._behind_since = 0.0
+        self._fast_since = 0.0
+        self._speed_grace_until = 0.0   # no speed decisions while things warm up
+        self._async_auto = False        # motion-compensated mode was turned on by the app
+        self._async_auto_off_used = False
         self._narrow = False
         self._subtitle_text = "Processed locally - nothing leaves this computer"
 
@@ -770,6 +774,8 @@ class MainWindow(QMainWindow):
         self._camera_status = status
         self.cam_settings_btn.setEnabled(status == "live" and self.engine.camera_settings_available)
         if status == "live":
+            if self._camera_status != "live":
+                self._speed_grace(6.0)
             self.chip_camera.set(f"Live · {message.split(' via ')[0]}", theme.SUCCESS, True, message)
             self.preview.status_text = ""
         elif status in ("connecting", "reconnecting"):
@@ -798,6 +804,7 @@ class MainWindow(QMainWindow):
             self._sync_device_combo(data["device"])
             self._apply_async_default(data["device"])
             self._apply_quality_default(data["device"])
+            self._speed_grace(6.0)
         elif state == "missing":
             self.chip_device.set("Models missing", theme.DANGER, False)
         elif state == "error":
@@ -864,9 +871,20 @@ class MainWindow(QMainWindow):
     def _apply_async_default(self, device: str) -> None:
         if self.qs.value("perf/async_user_set", False, bool):
             on = self.qs.value("perf/async", False, bool)
+            self._async_auto = False
         else:
             on = device == "cpu"
+            self._async_auto = on
         self._set_async_row(on)
+
+    def _speed_grace(self, seconds: float) -> None:
+        """Ignore the speed check for a while: right after the camera starts,
+        the models load or the enhancer is switched on, the first frames are
+        slow for reasons that pass (GPU kernels being chosen, buffers
+        allocated), and they must not switch quality modes."""
+        self._speed_grace_until = max(self._speed_grace_until, time.perf_counter() + seconds)
+        self._behind_since = 0.0
+        self._fast_since = 0.0
 
     def _on_camera_slow(self, d: dict) -> None:
         fps = d.get("fps", 0.0)
@@ -916,6 +934,10 @@ class MainWindow(QMainWindow):
         runs at the camera's frame rate and the face updates as fast as the
         hardware allows."""
         now = time.perf_counter()
+        if now < self._speed_grace_until:
+            return
+        if self._check_async_auto_off(s, now):
+            return
         auto_boost = self.engine.settings.detail_boost and not self._boost_user_set()
         auto_async = not self.engine.settings.async_swap and \
             not self.qs.value("perf/async_user_set", False, bool)
@@ -938,10 +960,45 @@ class MainWindow(QMainWindow):
                 f"keep the camera's {s.camera_fps:.0f} FPS.", "info", ms=7000)
             return
         self._set_async_row(True)
+        self._async_auto = True
+        self._speed_grace(3.0)
         self.toast.show_message(
             f"The face model needs {s.detect_ms + s.swap_ms + s.composite_ms:.0f} ms per frame, so "
             f"motion-compensated mode is now on: the video keeps the camera's "
             f"{s.camera_fps:.0f} FPS. You can turn it off under Performance.", "info", ms=9000)
+
+    def _check_async_auto_off(self, s, now: float) -> bool:
+        """Motion-compensated mode that the app turned on by itself goes off
+        again once the face model clearly keeps up with the camera (it was
+        slow for a passing reason). Returns True when it did that."""
+        if not self.engine.settings.async_swap:
+            self._fast_since = 0.0
+            return False
+        if (not self._async_auto or self._async_auto_off_used
+                or self.qs.value("perf/async_user_set", False, bool)
+                or self.engine.device == "cpu"):
+            return False
+        budget = 1000.0 / max(s.camera_fps, 1.0)
+        fast = (s.swapping and s.faces > 0 and s.camera_fps >= 12 and s.swap_ms > 0
+                and s.detect_ms + s.swap_ms + s.composite_ms < 0.6 * budget)
+        if not fast:
+            self._fast_since = 0.0
+            return False
+        if not self._fast_since:
+            self._fast_since = now
+            return False
+        if now - self._fast_since < 5.0:
+            return False
+        self._fast_since = 0.0
+        self._async_auto = False
+        self._async_auto_off_used = True     # once per session: no flapping
+        self._set_async_row(False)
+        self._speed_grace(4.0)
+        self.toast.show_message(
+            "Motion-compensated mode is off again: the face model now keeps up with the "
+            f"camera's {s.camera_fps:.0f} FPS, so every frame gets a freshly made face.",
+            "info", ms=7000)
+        return True
 
     def _on_low_light(self, on: bool) -> None:
         self.qs.setValue("camera/lowlight", on)
@@ -955,6 +1012,8 @@ class MainWindow(QMainWindow):
 
     def _on_boost(self, on: bool) -> None:
         self.qs.setValue("swap/boost_user_set", True)
+        if on:
+            self._speed_grace(4.0)
 
     def _set_boost_row(self, on: bool) -> None:
         """Change High detail without marking it as the user's choice."""
@@ -975,6 +1034,7 @@ class MainWindow(QMainWindow):
             self._set_boost_row(device == "cuda")
 
     def _on_async(self, on: bool) -> None:
+        self._async_auto = False
         self.qs.setValue("perf/async_user_set", True)
         self.qs.setValue("perf/async", on)
         self._push_settings()
@@ -988,6 +1048,8 @@ class MainWindow(QMainWindow):
                                     "Open Models", self.open_model_manager, 6000)
             return
         self.enh_strength.setVisible(on)
+        if on:
+            self._speed_grace(8.0)
         self._push_settings()
 
     # ================================================================ models

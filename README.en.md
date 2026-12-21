@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.1" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.1-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.2" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.2-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -138,6 +138,10 @@ Update to 1.3.1. Before, every frame waited for GFPGAN. Now it runs on its own t
 Update to 1.3, which has the new tracker. If you still notice it, move the <b>Tracking stability</b> slider to the right and add a bit of light.
 </details>
 
+<details><summary><b>I turned my head and the face stayed beside it, with square edges</b></summary><br>
+Update to 1.3.2. When the app couldn't keep up with the camera, it switched on <b>Motion-compensated mode</b> and never switched it off. In that mode it pasted a face made before you turned. Now it checks whether the old face still fits the frame: it follows small turns, and on a big one it blurs the face until a new one is ready. On a graphics card the mode also turns itself off once the card keeps up with the camera. You'll find it under <i>Performance</i>.
+</details>
+
 <details><summary><b>Does it work without NVIDIA?</b></summary><br>
 Yes: AMD and Intel run through DirectML, and any modern CPU works in a lighter mode. For a smooth stream you do need a GPU, though: on the CPU the face itself updates about once a second.
 </details>
@@ -186,4 +190,4 @@ The Visage Live code is released under the **[MIT License](LICENSE)**: you can u
 
 The AI models are not covered by it: the app downloads them separately and each keeps its own licence. The InsightFace models are for **non-commercial use only**; GFPGAN is Apache-2.0. Details in [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.1 · Windows 10 and 11 · made for streamers</sub></p>
+<p align="center"><sub>Visage Live 1.3.2 · Windows 10 and 11 · made for streamers</sub></p>

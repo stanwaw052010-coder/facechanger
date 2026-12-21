@@ -114,7 +114,7 @@ python run.py
 | Face detection confidence | Detector threshold (0.1-0.9) |
 | Detection resolution | 256-640 px detector input. Higher finds smaller or more distant faces |
 | Tracking stability | Head pose (position, size, tilt) and expression are filtered separately, so the face and its blending mask move as one and the face does not slide on your head. Steady skin areas also keep the previous frame's texture (no shimmer), and colour matching is averaged over a few frames (no flicker). Higher = steadier, lower = snappier |
-| Motion-compensated mode | On by default on CPU. Tracking runs at camera rate while the generator runs in the background. The face then trails your expression slightly, so on a GPU it only turns on by itself when the GPU can't keep up even without *High detail* |
+| Motion-compensated mode | On by default on CPU. Tracking runs at camera rate while the generator runs in the background. Between updates the last face follows your expression and small head turns (optical flow); when you turn your head further than it can follow, that face is not used, and the face shield blurs the spot until a new face is made. On a GPU it only turns on by itself when the GPU can't keep up even without *High detail*, and it goes off again by itself once the GPU keeps up |
 | Low-light mode | Camera section. In a dim room most webcams lengthen the exposure and drop to 15 FPS. This asks the camera for a fixed 1/30 s exposure (30 FPS) and brightens the picture in the app without clipping highlights. The app tells you if your camera refuses the fixed exposure |
 | Show tracking overlay | Draws the detected box and landmarks |
 | Screenshot / Record | Saves a PNG or MP4 of the processed output, by default to `Pictures\Visage Live` |
@@ -160,8 +160,8 @@ processing thread ── SCRFD detection ─► 106 landmarks ─► IoU tracker
                      │          ┌──────────── sync mode ──────────┤
                      │          ▼                                 ▼ motion-compensated mode
                      │   inswapper_128 (aligned 128/256 px)    swap thread (background)
-                     │          │                                    │ latest result re-projected
-                     │          │ ◄── enhancer thread (optional):    │ onto the current pose
+                     │          │                                    │ latest result carried to the
+                     │          │ ◄── enhancer thread (optional):    │ current frame (optical flow)
                      │          │     GFPGAN 512 px, its newest detail layer is carried onto
                      │          │     every frame with optical flow (never waits for it)
                      ▼          ▼                                    ▼
@@ -182,9 +182,10 @@ processing thread ── SCRFD detection ─► 106 landmarks ─► IoU tracker
 ```
 visage/engine/   providers (CUDA/DirectML/CPU probing) · models (download/verify) · detector ·
                  networks (landmarks, ArcFace, inswapper, GFPGAN) · tracking · blending ·
-                 enhance (background GFPGAN) · pipeline · shield · camera · recorder · virtualcam · runtime (threads)
+                 enhance (background GFPGAN) · motion (carrying a face to a later frame) · pipeline ·
+                 shield · camera · recorder · virtualcam · runtime (threads)
 visage/ui/       theme · icons · widgets · preview · reference_panel · dialogs · main_window
-tests/           test_engine.py, test_ui.py (simulated camera; for automated testing only)
+tests/           test_engine.py, test_ui.py (simulated camera; for automated testing only), test_motion.py
 ```
 
 ## 6. Troubleshooting
@@ -203,12 +204,13 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 | Low FPS on a CPU | Keep *Motion-compensated mode* on and use 640×480. Real-time quality needs a GPU. |
 | Face flickers or is lost | Improve front lighting, lower *Face detection confidence*, raise *Tracking stability*. |
 | The face *floats* or lags behind your expression | Turn *Motion-compensated mode* off (Performance) if you have an NVIDIA GPU, and keep *Tracking stability* at 0.5 or less. |
+| When I turn my head, a front-facing face is pasted beside it, with square edges | That was motion-compensated mode reusing a face made before the turn; fixed in 1.3.2. Update, and on an NVIDIA GPU turn *Motion-compensated mode* off under Performance if it is on. |
 | Visible edge or colour mismatch | Raise *Skin & lighting match* and *Edge softness*. Use a well-lit, front-facing reference photo. |
 | *No virtual camera driver found* | Install OBS Studio (free) from obsproject.com, then turn *Virtual Cam* off and on again. |
 | *The OBS Virtual Camera is busy* | OBS's own *Start Virtual Camera* is on. Stop it in OBS; Visage Live reconnects on its own. |
 | The other app shows the OBS logo or a black picture | Visage Live is not sending: press *Virtual Cam* and check that the *Virtual cam* chip is green. Restart the other app if it was opened before OBS was installed. |
 | *OBS Virtual Camera* missing in Discord / Zoom | Restart that app after installing OBS. |
-| Logs | `%LOCALAPPDATA%\VisageLive\logs\visage.log`. `run_debug.bat` shows the log live in a console. |
+| Logs | `%LOCALAPPDATA%\VisageLive\logs\visage.log`. `run_debug.bat` shows the log live in a console. If the app closes by itself, `crash.log` in the same folder shows where it stopped: attach both files when you report it. |
 
 ## 7. Responsible use and privacy
 

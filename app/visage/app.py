@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import faulthandler
 import logging
 import logging.handlers
 import os
@@ -30,7 +31,30 @@ def setup_logging() -> Path:
         sh = logging.StreamHandler()
         sh.setFormatter(fmt)
         root.addHandler(sh)
+    _enable_crash_log(log_file.parent / "crash.log")
     return log_file
+
+
+_crash_file = None
+
+
+def _enable_crash_log(path: Path) -> None:
+    """A crash inside a native library (GPU driver, ONNX Runtime, Qt) closes
+    the app without a Python error. faulthandler still writes where every
+    thread was at that moment, so the cause can be found afterwards."""
+    global _crash_file
+    try:
+        if path.is_file() and path.stat().st_size > 1_000_000:
+            path.replace(path.with_suffix(".old.log"))
+        _crash_file = open(path, "a", encoding="utf-8")
+        from . import __version__
+        import time
+        _crash_file.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} "
+                          f"Visage Live {__version__} started ===\n")
+        _crash_file.flush()
+        faulthandler.enable(file=_crash_file, all_threads=True)
+    except Exception:  # never stop the app over its crash log
+        _crash_file = None
 
 
 def _missing_dependencies() -> list[str]:
