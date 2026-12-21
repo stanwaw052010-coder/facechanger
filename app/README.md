@@ -205,6 +205,7 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 | Face flickers or is lost | Improve front lighting, lower *Face detection confidence*, raise *Tracking stability*. |
 | The face *floats* or lags behind your expression | Turn *Motion-compensated mode* off (Performance) if you have an NVIDIA GPU, and keep *Tracking stability* at 0.5 or less. |
 | When I turn my head, a front-facing face is pasted beside it, with square edges | That was motion-compensated mode reusing a face made before the turn; fixed in 1.3.2. Update, and on an NVIDIA GPU turn *Motion-compensated mode* off under Performance if it is on. |
+| A fringe or hair on the forehead turns into a dark blurry smudge | Fixed in 1.3.4: above the brows, wherever the camera shows hair rather than skin, the real picture stays. Keep *Precise face mask* on (Face swap section). |
 | Visible edge or colour mismatch | Raise *Skin & lighting match* and *Edge softness*. Use a well-lit, front-facing reference photo. |
 | *No virtual camera driver found* | Install OBS Studio (free) from obsproject.com, then turn *Virtual Cam* off and on again. |
 | *The OBS Virtual Camera is busy* | OBS's own *Start Virtual Camera* is on. Stop it in OBS; Visage Live reconnects on its own. |

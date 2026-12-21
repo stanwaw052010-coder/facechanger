@@ -15,7 +15,7 @@ import numpy as np
 
 from . import providers
 from .align import FFHQ_512, estimate_norm, transform_points, umeyama
-from .blending import (MASK_RES, apply_color, box_mask, build_mask, color_stats, mouth_mask,
+from .blending import (MASK_RES, apply_color, box_mask, build_mask, color_stats, hair_gate, mouth_mask,
                        paste_back)
 from .detector import SCRFD, Face
 from .enhance import SIZE as ENHANCE_SIZE, AsyncEnhancer, EnhanceJob, flow_grey
@@ -355,6 +355,12 @@ class FaceSwapPipeline:
         m = estimate_norm(face.kps, size)
         mask = build_mask(face.landmarks, m, size, s.edge_softness,
                           1.0 if s.keep_mouth else 0.0, precise=s.precise_mask)
+        if s.precise_mask and face.landmarks is not None:
+            # hair lying on the forehead stays real instead of a redrawn smear
+            m_r = m * (MASK_RES / float(size))
+            cam = cv2.warpAffine(frame, m_r, (MASK_RES, MASK_RES), flags=cv2.INTER_LINEAR,
+                                 borderMode=cv2.BORDER_REPLICATE)
+            mask = mask * hair_gate(cam, transform_points(face.landmarks, m_r))
         gap = None
         if valid is not None:
             v = cv2.resize(valid, (MASK_RES, MASK_RES), interpolation=cv2.INTER_LINEAR)

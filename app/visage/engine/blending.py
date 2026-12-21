@@ -90,6 +90,63 @@ def landmark_face_mask(lmk_aligned: np.ndarray, softness: float,
     return m
 
 
+def hair_gate(cam_aligned: np.ndarray, lmk_aligned: np.ndarray) -> np.ndarray:
+    """Weight (MASK_RES x MASK_RES) that keeps hair lying on the forehead out
+    of the face mask: 1 = swap here, toward 0 above the brows where the camera
+    shows something that is not skin.
+
+    The swap network redraws everything inside the mask at 128 px, so a fringe
+    across the forehead came out as a soft dark smear. The real hair is left
+    as it is instead. Skin colour and smoothness are learned per frame from
+    the cheeks and nose of the same crop, so lighting and skin tone don't
+    matter. A forehead lit brighter than the cheeks is still skin; a wrinkled
+    or shadowed one may show the camera's own forehead, which gives nobody
+    away.
+
+    ``cam_aligned``: the camera's aligned face crop at MASK_RES (BGR uint8);
+    ``lmk_aligned``: the 106 landmarks in the same space."""
+    r = MASK_RES
+    gate = np.ones((r, r), np.float32)
+    # Only above the brows: eyes, brows and everything below stay swapped.
+    brow_y = float(np.concatenate([lmk_aligned[BROW_L], lmk_aligned[BROW_R]])[:, 1].min())
+    top = brow_y - 0.03 * r            # the gate fades out here
+    sigma = r * 0.012
+    y_end = int(min(r, top + 3.0 * sigma + 3))
+    if top <= 0 or y_end <= 0:
+        return gate
+    # Skin colour and smoothness of the cheeks and nose between the eyes and
+    # the mouth (fixed in aligned space).
+    y0, y1, x0, x1 = int(0.55 * r), int(0.74 * r), int(0.33 * r), int(0.67 * r)
+    ref_lab = cv2.cvtColor(cam_aligned[y0 - 2:y1 + 2, x0 - 2:x1 + 2],
+                           cv2.COLOR_BGR2LAB).astype(np.float32)
+    ref = ref_lab[2:-2, 2:-2].reshape(-1, 3)
+    med = np.median(ref, axis=0)
+    mad = np.median(np.abs(ref - med), axis=0) * 1.4826
+    tol = np.maximum(3.0 * mad, (12.0, 6.0, 6.0)).astype(np.float32)
+    tex_ref = float(np.median(_texture(ref_lab[..., 0])[2:-2, 2:-2]))
+
+    lab = cv2.cvtColor(cam_aligned[:y_end], cv2.COLOR_BGR2LAB).astype(np.float32)
+    d = (lab - med) / tol
+    dl = d[..., 0]
+    np.multiply(dl, 0.5, out=dl, where=dl > 0)   # brighter than the cheeks: still skin
+    colour = np.clip(np.sqrt((d * d).sum(axis=2)) - 1.0, 0.0, 1.0)
+    # Hair is a pattern of strands, skin is smooth.
+    strands = np.clip((_texture(lab[..., 0]) - 2.5 * tex_ref - 2.0) / 6.0, 0.0, 1.0)
+    not_skin = np.maximum(colour, strands)
+    not_skin = cv2.morphologyEx(not_skin, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    not_skin = cv2.GaussianBlur(not_skin, (0, 0), sigma)
+    y = np.arange(y_end, dtype=np.float32)[:, None]
+    band = np.clip((top - y) / (0.06 * r), 0.0, 1.0)
+    gate[:y_end] = 1.0 - band * not_skin
+    return gate
+
+
+def _texture(L: np.ndarray) -> np.ndarray:
+    """Local standard deviation of brightness in a 5x5 window."""
+    mu = cv2.blur(L, (5, 5))
+    return np.sqrt(np.maximum(cv2.blur(L * L, (5, 5)) - mu * mu, 0.0))
+
+
 def mouth_mask(lmk_aligned: np.ndarray) -> np.ndarray:
     r = MASK_RES
     mm = np.zeros((r, r), np.float32)
