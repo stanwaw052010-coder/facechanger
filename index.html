@@ -310,7 +310,7 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
  <div class="wrap">
   <div class="cta">
    <h2 data-i="dlH">Ready to try it?</h2>
-   <p class="sub" style="margin:14px auto 0" data-i="dlSub">Version 1.3.5 for Windows 10 and 11. Free, with every feature.</p>
+   <p class="sub" style="margin:14px auto 0" data-i="dlSub">Version 1.3.6 for Windows 10 and 11. Free, with every feature.</p>
    <a class="btn main" id="dlMain" href="#download"><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-i="ctaDl">Download for Windows</span></a>
    <p class="note" id="dlNote" role="status" data-i="dlNote" hidden>The public download link goes live with the first public release.</p>
    <ol class="how3" id="how3"></ol>
@@ -332,7 +332,7 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
 <script>
 {
 const DOWNLOAD_URL = 'VisageLive.zip'; // the app archive, served next to this page
-const VERSION = '1.3.5';
+const VERSION = '1.3.6';
 const RELEASES = 'https://api.github.com/repos/stanwaw052010-coder/facechanger/releases?per_page=100';
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
@@ -368,12 +368,12 @@ const T = {
   freeSub: 'No plans, no premium features and no checkout. There is nothing to pay for, now or later.',
   free: ['No subscription', 'No ads', 'No account', 'No time limit', 'No watermark plans'],
   specH: 'What you need',
-  specs: [['System', 'Windows 10 or 11, 64-bit'], ['Camera', 'Any USB or built-in webcam'], ['Graphics', 'NVIDIA is best · AMD and Intel work'], ['Also', 'Python 3.12, free, installed once']],
+  specs: [['System', 'Windows 10 or 11, 64-bit'], ['Camera', 'Any USB or built-in webcam'], ['Graphics', 'NVIDIA is best · AMD and Intel work'], ['Disk', '1 GB, or 4 GB for NVIDIA']],
   faqH: 'Questions',
   faq: [['Is it really free?', 'Yes. No paid plan, no premium tier, no trial and no account. Every feature is included for everyone.'], ['Is my video sent anywhere?', 'No. Everything is processed on your computer. The app only goes online during setup, to download its components and AI models.'], ['Do I need an NVIDIA graphics card?', 'No. NVIDIA gives the smoothest result, AMD and Intel graphics work too, and any modern processor works in a slower mode.'], ['How do I use it on stream or in Discord?', 'Install the free OBS Studio once. Then choose “OBS Virtual Camera” as your camera in OBS, Discord, Zoom or Telegram.'], ['Why do I get only 15 fps?', 'Usually the webcam is the limit: in a dim room it lengthens the exposure and slows down. Turn on Low-light mode in the Camera section. When the webcam is the cause, the app tells you so and suggests the fix.'], ['The face floats or flickers. What can I do?', 'Update to 1.3, which fixes most of it. If you still see it, move Tracking stability to the right and add a little light to the room.'], ['I turned my head and the face stayed beside it. Why?', 'Update to 1.3.2. When the app couldn\'t keep up with the camera, it switched on Motion-compensated mode and pasted a face made before you turned. Now it follows small turns, blurs the face on big ones until a new face is ready, and on a graphics card turns the mode off again once the card keeps up.'], ['Whose face can I use?', 'Your own, or that of someone who has agreed. Don\'t use it to trick or impersonate people. The face models by InsightFace are licensed for non-commercial use only.']],
   dlH: 'Ready to try it?', dlSub: `Version ${VERSION} for Windows 10 and 11. Free, with every feature.`,
   dlNote: 'The public download link goes live with the first public release.',
-  how3: [['Install', 'Python 3.12'], ['Unzip', 'to C:\\VisageLive'], ['Run', 'install.bat']],
+  how3: [['Unzip', 'to C:\\VisageLive'], ['Run', 'install.bat'], ['Open', 'the desktop shortcut']],
   ghTxt: 'Open source on GitHub · leave a ⭐',
   readsH: 'How it works, in two articles on Habr (in Russian):',
   read1: 'why the face “floats”',
@@ -409,12 +409,12 @@ const T = {
   freeSub: 'Ни тарифов, ни премиум-функций, ни оплаты. Платить не за что — ни сейчас, ни потом.',
   free: ['Без подписки', 'Без рекламы', 'Без регистрации', 'Без ограничений по времени', 'Без платных функций'],
   specH: 'Что понадобится',
-  specs: [['Система', 'Windows 10 или 11, 64 бит'], ['Камера', 'Любая USB или встроенная'], ['Видеокарта', 'Лучше NVIDIA · AMD и Intel тоже'], ['Ещё', 'Python 3.12, бесплатно, один раз']],
+  specs: [['Система', 'Windows 10 или 11, 64 бит'], ['Камера', 'Любая USB или встроенная'], ['Видеокарта', 'Лучше NVIDIA · AMD и Intel тоже'], ['Диск', '1 ГБ, для NVIDIA 4 ГБ']],
   faqH: 'Вопросы',
   faq: [['Это правда бесплатно?', 'Да. Нет платных тарифов, премиум-версии, пробного периода и аккаунта. Все функции доступны всем.'], ['Моё видео куда-то отправляется?', 'Нет. Всё обрабатывается на вашем компьютере. В интернет программа выходит только при установке, чтобы скачать компоненты и модели ИИ.'], ['Нужна ли видеокарта NVIDIA?', 'Нет. С NVIDIA работает плавнее всего, видеокарты AMD и Intel тоже подходят, а на любом современном процессоре программа работает в облегчённом режиме.'], ['Как использовать на стриме или в Discord?', 'Один раз установите бесплатную OBS Studio. Потом выберите камеру «OBS Virtual Camera» в OBS, Discord, Zoom или Telegram.'], ['Почему всего 15 FPS?', 'Обычно упирается веб-камера: в тёмной комнате она удлиняет выдержку и замедляется. Включите «Low-light mode» (режим слабого света) в разделе «Camera». Если причина в камере, программа сама об этом скажет и предложит решение.'], ['Лицо плавает или мерцает. Что делать?', 'Обновитесь до 1.3 — в ней это почти полностью исправлено. Если всё ещё заметно, сдвиньте ползунок «Tracking stability» вправо и добавьте немного света в комнату.'], ['Повернул голову, а лицо осталось сбоку. Почему?', 'Обновитесь до 1.3.2. Когда программа не успевала за камерой, она включала «Motion-compensated mode» и вклеивала лицо, сделанное до поворота. Теперь небольшие повороты она догоняет, при больших размывает лицо, пока не готово новое, а на видеокарте сама выключает этот режим, когда успевает за камерой.'], ['Чьё лицо можно использовать?', 'Своё или человека, который согласился. Не используйте программу, чтобы обманывать людей или выдавать себя за другого. Модели лиц InsightFace разрешены только для некоммерческого использования.']],
   dlH: 'Готовы попробовать?', dlSub: `Версия ${VERSION} для Windows 10 и 11. Бесплатно, со всеми функциями.`,
   dlNote: 'Публичная ссылка на скачивание появится с первым публичным релизом.',
-  how3: [['Установите', 'Python 3.12'], ['Распакуйте', 'в C:\\VisageLive'], ['Запустите', 'install.bat']],
+  how3: [['Распакуйте', 'в C:\\VisageLive'], ['Запустите', 'install.bat'], ['Откройте', 'ярлык на рабочем столе']],
   ghTxt: 'Открытый код на GitHub · поставьте ⭐',
   readsH: 'Как это устроено — две статьи на Хабре:',
   read1: 'почему лицо «плавает»',

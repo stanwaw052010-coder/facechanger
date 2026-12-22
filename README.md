@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.5-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.6" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.6-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -70,15 +70,14 @@
 
 ## 🚀 Установка в 3 шага
 
-1. Поставь **Python 3.12** с [python.org](https://www.python.org/downloads/windows/) и отметь галочку *Add python.exe to PATH*. Или одной командой: `winget install Python.Python.3.12`.
-2. **[Скачай VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0,3 МБ) и распакуй, например, в `C:\VisageLive`. Только не в OneDrive и не в *Program Files*.
-3. Запусти **`install.bat`**. Он сам:
+1. **[Скачай VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0,3 МБ) и распакуй, например, в `C:\VisageLive`. Только не в OneDrive и не в *Program Files*.
+2. Запусти **`install.bat`**. Он сам:
+   - скачает Python, если его нет: личную копию в папку программы, систему не трогает;
    - найдёт твою видеокарту и поставит нужный движок: CUDA для NVIDIA, DirectML для AMD и Intel, иначе CPU;
    - проверит видеокарту в деле, а если CUDA не заведётся — переключится на DirectML;
    - покажет лицензии моделей и после твоего согласия скачает их (около 470 МБ);
    - создаст ярлык на рабочем столе.
-
-Запускаешь ярлык → кидаешь фото лица → **Start Camera**. Всё.
+3. Открой ярлык, кинь фото лица и нажми **Start Camera**.
 
 > Для NVIDIA установщик скачивает ещё около 2,3 ГБ библиотек CUDA — CUDA Toolkit ставить не нужно, хватит обычного драйвера.
 
@@ -203,4 +202,4 @@ Visage Live бесплатная и без рекламы. Звезда — эт
 
 Модели ИИ в эту лицензию не входят: программа скачивает их отдельно, и у каждой своя лицензия. Модели InsightFace разрешены **только для некоммерческого использования**, GFPGAN — Apache-2.0. Подробности в [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.5 · Windows 10 и 11 · сделано для стримеров</sub></p>
+<p align="center"><sub>Visage Live 1.3.6 · Windows 10 и 11 · сделано для стримеров</sub></p>
