@@ -152,7 +152,9 @@ h3{font:600 18px/1.3 var(--sa)}
 .count{display:flex;align-items:center;gap:9px;margin-top:12px;font-weight:700;font-size:15px;color:var(--ink)}.count[hidden]{display:none}.count:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .facts{margin-top:18px;color:var(--di);font-size:14px}
 .note{max-width:520px;margin:16px auto 0;padding:12px 16px;border-radius:12px;background:rgba(143,107,255,.1);border:1px solid rgba(187,168,255,.3);color:var(--mu);font-size:14px}
-.note[hidden]{display:none}
+.note[hidden],.send[hidden]{display:none}
+.hero .sendNote{margin:14px 0 0;max-width:none}
+.phone .hero .btn.dl{display:none}.phone #dlMain{margin-top:16px;background:rgba(255,255,255,.03);border-color:var(--ln2);box-shadow:none}
 .gh{display:inline-flex;align-items:center;gap:10px;margin-top:22px;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--ln2);background:rgba(255,255,255,.04);font-weight:700;font-size:15px;transition:border-color .2s,background .2s}
 .gh:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
 .gh svg{width:20px;height:20px;flex:none}
@@ -193,7 +195,7 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
  <defs>
   <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4d8dff"/><stop offset="1" stop-color="#9a68ff"/></linearGradient>
   <symbol id="logo" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lg)"/><path d="M32 13c-9.4 0-16 7.4-16 17.6 0 11.8 7.6 20.4 16 20.4s16-8.6 16-20.4C48 20.4 41.4 13 32 13z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><path d="M32 13v38" stroke="#fff" stroke-width="3.4" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="25" cy="30" r="2.6" fill="#fff"/><path d="M36 30h6" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M26 40.5c3.6 2.6 8.4 2.6 12 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></symbol>
-  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol><symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
   <symbol id="i-lr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></symbol>
   <symbol id="f-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10.5" r=".9" fill="currentColor"/><circle cx="15" cy="10.5" r=".9" fill="currentColor"/><path d="M8.5 14.5c2 2 5 2 7 0"/></symbol>
   <symbol id="f-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
@@ -226,9 +228,11 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
    <p class="sub" data-i="heroSub">Upload one photo, turn on your camera, and stream, call or record with a different face in real time. It runs on your PC and costs nothing.</p>
    <p class="badge" data-i="badge">100% FREE. FOREVER.</p>
    <div class="ctas">
+    <button class="btn main send" type="button" hidden><svg aria-hidden="true"><use href="#i-send"/></svg><span data-i="send">Send to my PC</span></button>
     <a class="btn main dl" href="#download"><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-i="ctaDl">Download for Windows</span></a>
     <a class="btn alt" href="https://github.com/stanwaw052010-coder/facechanger"><svg aria-hidden="true"><use href="#i-gh"/></svg><span data-i="ctaGh">Code on GitHub</span></a>
    </div>
+   <p class="note sendNote" role="status" data-i="sendNote" hidden>Visage Live runs on a Windows PC. Send yourself the link and open it there.</p>
    <p class="meta" data-i="heroMeta">Windows 10 &amp; 11 · NVIDIA, AMD, Intel · No sign-up</p>
    <p class="count" id="dlCount" hidden></p>
   </div>
@@ -311,6 +315,8 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
   <div class="cta">
    <h2 data-i="dlH">Ready to try it?</h2>
    <p class="sub" style="margin:14px auto 0" data-i="dlSub">Version 1.3.6 for Windows 10 and 11. Free, with every feature.</p>
+   <button class="btn main send" type="button" hidden><svg aria-hidden="true"><use href="#i-send"/></svg><span data-i="send">Send to my PC</span></button>
+   <p class="note sendNote" role="status" data-i="sendNote" hidden>Visage Live runs on a Windows PC. Send yourself the link and open it there.</p>
    <a class="btn main" id="dlMain" href="#download"><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-i="ctaDl">Download for Windows</span></a>
    <p class="note" id="dlNote" role="status" data-i="dlNote" hidden>The public download link goes live with the first public release.</p>
    <ol class="how3" id="how3"></ol>
@@ -346,6 +352,10 @@ const T = {
   heroSub: 'Upload one photo, turn on your camera, and stream, call or record with a different face in real time. It runs on your PC and costs nothing.',
   badge: '100% FREE. FOREVER.', ctaDl: 'Download for Windows', ctaHow: 'How it works', ctaGh: 'Code on GitHub',
   dlN: 'Downloads: #',
+  send: 'Send to my PC',
+  sendNote: 'Visage Live runs on a Windows PC. Send yourself the link and open it there.',
+  sendCopied: 'Link copied. Paste it into a chat with yourself and open it on your PC.',
+  sendManual: 'Open this address on your PC: facechanger.vercel.app',
   heroMeta: 'Windows 10 & 11 · NVIDIA, AMD, Intel · No sign-up',
   tagL: 'Camera · 106 points', tagR: 'New face', tagAI: 'AI-generated', cvAlt: 'Webcam frame with face-tracking points, and the same frame with a new face',
   demoNote1: 'A real frame and the app\'s real output, not a mock-up.',
@@ -387,6 +397,10 @@ const T = {
   heroSub: 'Загрузите одно фото, включите камеру — и стримьте, созванивайтесь или записывайте видео с другим лицом в реальном времени. Всё работает на вашем ПК и ничего не стоит.',
   badge: '100% БЕСПЛАТНО. НАВСЕГДА.', ctaDl: 'Скачать для Windows', ctaHow: 'Как это работает', ctaGh: 'Код на GitHub',
   dlN: 'Скачиваний: #',
+  send: 'Отправить на компьютер',
+  sendNote: 'Программа работает на компьютере с Windows. Отправьте ссылку себе и откройте её там.',
+  sendCopied: 'Ссылка скопирована. Вставьте её в чат с самим собой и откройте на компьютере.',
+  sendManual: 'Откройте этот адрес на компьютере: facechanger.vercel.app',
   heroMeta: 'Windows 10 и 11 · NVIDIA, AMD, Intel · Без регистрации',
   tagL: 'Камера · 106 точек', tagR: 'Новое лицо', tagAI: 'Создано ИИ', cvAlt: 'Кадр с веб-камеры с точками трекинга лица и тот же кадр с новым лицом',
   demoNote1: 'Настоящий кадр и настоящий результат программы, а не макет.',
@@ -462,6 +476,27 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h =
 /* ---------- download ---------- */
 if (DOWNLOAD_URL) { for (const a of document.querySelectorAll('a.dl')) a.href = DOWNLOAD_URL; $('dlMain').href = DOWNLOAD_URL; }
 else $('dlMain').addEventListener('click', e => { e.preventDefault(); $('dlNote').hidden = false; });
+
+/* ---------- phones: the app needs a PC, so offer to send the link there ---------- */
+const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SITE = 'https://facechanger.vercel.app/';
+function sendNote(key) { // the key stays on the element, so switching the language keeps the message
+  for (const p of document.querySelectorAll('.sendNote')) { p.dataset.i = key; p.textContent = T[document.documentElement.lang][key]; }
+}
+async function sendLink() {
+  if (navigator.share) {
+    try { await navigator.share({title: 'Visage Live', url: SITE}); return; }
+    catch (e) { if (e.name === 'AbortError') return; }  // closed by the visitor
+  }
+  try { await navigator.clipboard.writeText(SITE); sendNote('sendCopied'); }
+  catch (e) { sendNote('sendManual'); }
+}
+if (PHONE) {
+  document.documentElement.classList.add('phone');
+  for (const el of document.querySelectorAll('.send,.sendNote')) el.hidden = false;
+  for (const b of document.querySelectorAll('.send')) b.addEventListener('click', sendLink);
+  document.querySelector('nav a.dl, header a.dl').addEventListener('click', e => { e.preventDefault(); $('download').scrollIntoView(); });
+}
 
 /* ---------- download counter: GitHub counts every download of the release archive ---------- */
 let downloads = null;
