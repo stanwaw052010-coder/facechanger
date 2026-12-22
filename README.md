@@ -11,12 +11,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Скачать v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.5-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.5-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
   <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-5b6170?style=for-the-badge"></a>
   <a href="https://github.com/stanwaw052010-coder/facechanger/stargazers"><img alt="Звёзды" src="https://img.shields.io/github/stars/stanwaw052010-coder/facechanger?style=for-the-badge&color=f5c542&label=%E2%AD%90"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases"><img alt="Скачивания" src="https://img.shields.io/github/downloads/stanwaw052010-coder/facechanger/total?style=for-the-badge&color=3fd39a&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D0%BB%D0%B8"></a>
 </p>
 
 <p align="center">
@@ -70,7 +71,7 @@
 ## 🚀 Установка в 3 шага
 
 1. Поставь **Python 3.12** с [python.org](https://www.python.org/downloads/windows/) и отметь галочку *Add python.exe to PATH*. Или одной командой: `winget install Python.Python.3.12`.
-2. **[Скачай VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip)** (0,3 МБ) и распакуй, например, в `C:\VisageLive`. Только не в OneDrive и не в *Program Files*.
+2. **[Скачай VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0,3 МБ) и распакуй, например, в `C:\VisageLive`. Только не в OneDrive и не в *Program Files*.
 3. Запусти **`install.bat`**. Он сам:
    - найдёт твою видеокарту и поставит нужный движок: CUDA для NVIDIA, DirectML для AMD и Intel, иначе CPU;
    - проверит видеокарту в деле, а если CUDA не заведётся — переключится на DirectML;

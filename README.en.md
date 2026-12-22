@@ -11,12 +11,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip"><img alt="Download v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.5-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.5-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-5b6170?style=for-the-badge"></a>
   <a href="https://github.com/stanwaw052010-coder/facechanger/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/stanwaw052010-coder/facechanger?style=for-the-badge&color=f5c542&label=%E2%AD%90"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/stanwaw052010-coder/facechanger/total?style=for-the-badge&color=3fd39a&label=downloads"></a>
 </p>
 
 <p align="center">
@@ -70,7 +71,7 @@ No cloud, no subscription, no "free for 3 days". Everything runs on your compute
 ## 🚀 Install in 3 steps
 
 1. Install **Python 3.12** from [python.org](https://www.python.org/downloads/windows/) and tick *Add python.exe to PATH*. Or in one line: `winget install Python.Python.3.12`.
-2. **[Download VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/raw/main/VisageLive.zip)** (0.3 MB) and unzip it, for example to `C:\VisageLive`. Not inside OneDrive and not in *Program Files*.
+2. **[Download VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0.3 MB) and unzip it, for example to `C:\VisageLive`. Not inside OneDrive and not in *Program Files*.
 3. Run **`install.bat`**. It will:
    - detect your graphics card and install the matching engine: CUDA for NVIDIA, DirectML for AMD and Intel, CPU otherwise;
    - test the GPU for real, and fall back to DirectML if CUDA doesn't work;
