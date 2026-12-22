@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.5" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.5-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.6" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.6-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -70,15 +70,14 @@ No cloud, no subscription, no "free for 3 days". Everything runs on your compute
 
 ## 🚀 Install in 3 steps
 
-1. Install **Python 3.12** from [python.org](https://www.python.org/downloads/windows/) and tick *Add python.exe to PATH*. Or in one line: `winget install Python.Python.3.12`.
-2. **[Download VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0.3 MB) and unzip it, for example to `C:\VisageLive`. Not inside OneDrive and not in *Program Files*.
-3. Run **`install.bat`**. It will:
+1. **[Download VisageLive.zip](https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip)** (0.3 MB) and unzip it, for example to `C:\VisageLive`. Not inside OneDrive and not in *Program Files*.
+2. Run **`install.bat`**. It will:
+   - download Python if you don't have it: a private copy in the app's folder, nothing is changed in Windows;
    - detect your graphics card and install the matching engine: CUDA for NVIDIA, DirectML for AMD and Intel, CPU otherwise;
    - test the GPU for real, and fall back to DirectML if CUDA doesn't work;
    - show the model licences and, once you accept, download the models (about 470 MB);
    - create a Desktop shortcut.
-
-Open the shortcut → drop in a face photo → **Start Camera**. Done.
+3. Open the shortcut, drop in a face photo and press **Start Camera**.
 
 > On NVIDIA the installer also downloads about 2.3 GB of CUDA libraries. You don't need the CUDA Toolkit, just the normal driver.
 
@@ -203,4 +202,4 @@ The Visage Live code is released under the **[MIT License](LICENSE)**: you can u
 
 The AI models are not covered by it: the app downloads them separately and each keeps its own licence. The InsightFace models are for **non-commercial use only**; GFPGAN is Apache-2.0. Details in [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.5 · Windows 10 and 11 · made for streamers</sub></p>
+<p align="center"><sub>Visage Live 1.3.6 · Windows 10 and 11 · made for streamers</sub></p>
