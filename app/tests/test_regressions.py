@@ -175,6 +175,39 @@ def test_swap_failures_reach_cpu():
     assert asked == ["cpu"], asked
 
 
+def test_vc_runtime_comes_from_qt():
+    """A clean Windows has no msvcp140.dll: it must be loaded before onnxruntime."""
+    import ctypes
+    import importlib.util
+    import types
+
+    from visage.engine import providers
+
+    folder = Path(tempfile.mkdtemp())
+    for name in ("msvcp140.dll", "msvcp140_1.dll"):
+        (folder / name).write_bytes(b"")
+    loaded = []
+    old = sys.platform, importlib.util.find_spec, providers._vc_loaded
+    ctypes.WinDLL = loaded.append
+    try:
+        sys.platform, providers._vc_loaded = "win32", False
+        importlib.util.find_spec = lambda name: types.SimpleNamespace(
+            submodule_search_locations=[str(folder)])
+        providers.load_vc_runtime()
+        providers.load_vc_runtime()
+    finally:
+        sys.platform, importlib.util.find_spec, providers._vc_loaded = old
+        del ctypes.WinDLL
+    assert [Path(x).name for x in loaded] == ["msvcp140.dll", "msvcp140_1.dll"], loaded
+
+
+def test_batch_files_have_windows_line_ends():
+    """cmd.exe can miss labels in files with Unix line ends."""
+    for bat in Path(__file__).resolve().parents[1].glob("*.bat"):
+        data = bat.read_bytes()
+        assert data.count(b"\n") == data.count(b"\r\n"), bat.name
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

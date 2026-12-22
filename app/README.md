@@ -11,7 +11,7 @@ Visage Live is a Windows 10/11 desktop app. You give it a photo of a face, and i
 | | Minimum | Recommended for 25-30+ FPS |
 |---|---|---|
 | OS | Windows 10 or 11, 64-bit | Windows 11 |
-| Python | 3.11, 3.12 or 3.13 (64-bit) | **3.12** |
+| Python | not needed: the installer downloads a private copy | your own 3.11, 3.12 or 3.13 (64-bit) is used if present |
 | GPU | none (CPU works, but slowly) | **NVIDIA GTX 1660 / RTX 2060 or newer**, driver 525+ (**RTX 50-series: driver 580+**) |
 | Other GPUs | AMD Radeon / Intel Arc via DirectML | |
 | RAM | 8 GB | 16 GB |
@@ -23,9 +23,9 @@ Visage Live is a Windows 10/11 desktop app. You give it a photo of a face, and i
 
 ## 2. Installation
 
-1. Install **Python 3.12** from <https://www.python.org/downloads/windows/> and tick *"Add python.exe to PATH"*. You can also run `winget install Python.Python.3.12`.
-2. Unzip this folder somewhere writable and **outside OneDrive**, for example `C:\VisageLive` (or `D:\VisageLive` if drive C: is nearly full). Avoid `C:\Program Files`, and avoid the Desktop or Documents when OneDrive backs them up: OneDrive would upload the 3 GB installation to the cloud and can lock files while they are installed.
-3. Double-click **`install.bat`**. It will:
+1. Unzip this folder somewhere writable and **outside OneDrive**, for example `C:\VisageLive` (or `D:\VisageLive` if drive C: is nearly full). Avoid `C:\Program Files`, and avoid the Desktop or Documents when OneDrive backs them up: OneDrive would upload the 3 GB installation to the cloud and can lock files while they are installed.
+2. Double-click **`install.bat`**. It will:
+   - **download Python 3.12** (14 MB) if this PC has no suitable one. It is the official package from nuget.org, checked against a fixed SHA-256, and it stays in the app's `python` folder: no administrator rights, no changes to Windows. Delete the folder and it is gone.
    - create a private Python environment in `.venv`
    - **check the free disk space** before downloading anything. All files, including pip's temporary downloads, stay on the app's drive, and pip keeps no extra copy in its cache. If the CUDA libraries do not fit, the installer offers the much smaller DirectML build instead.
    - **detect your GPU** and install the matching ONNX Runtime:
@@ -36,7 +36,7 @@ Visage Live is a Windows 10/11 desktop app. You give it a photo of a face, and i
    - **run a real GPU test**. If CUDA fails, it falls back to DirectML automatically.
    - show the model licences and, after you accept them, download the AI models (about 470 MB)
    - create **Desktop** and **Start-menu shortcuts**
-4. Start **Visage Live** from the shortcut, or with `run.bat`.
+3. Start **Visage Live** from the shortcut, or with `run.bat`.
 
 Installer options: `install.bat --cpu`, `install.bat --directml` and `install.bat --cuda` force a backend. `install.bat --skip-models` skips the model download.
 

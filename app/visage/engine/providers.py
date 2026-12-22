@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import os
 import platform
+import sys
 import threading
 from dataclasses import dataclass, field
 
@@ -27,6 +28,7 @@ log = logging.getLogger(__name__)
 
 _lock = threading.Lock()
 _preloaded = False
+_vc_loaded = False
 _probe_cache: dict[str, "DeviceInfo"] = {}
 
 
@@ -51,7 +53,31 @@ _PROVIDER_FOR = {
 }
 
 
+def load_vc_runtime() -> None:
+    """onnxruntime needs msvcp140.dll but does not bring it along, and a clean
+    Windows has none: the import then fails and a working GPU looks broken.
+    Qt for Python ships a current copy, so load that one first. Windows then
+    uses it for every library that asks for the same name."""
+    global _vc_loaded
+    if _vc_loaded or sys.platform != "win32":
+        return
+    _vc_loaded = True
+    import ctypes
+    import importlib.util
+
+    spec = importlib.util.find_spec("shiboken6")
+    for folder in (spec.submodule_search_locations or ()) if spec else ():
+        for name in ("msvcp140.dll", "msvcp140_1.dll"):
+            path = os.path.join(folder, name)
+            if os.path.isfile(path):
+                try:
+                    ctypes.WinDLL(path)
+                except OSError as exc:
+                    log.warning("Could not load %s: %s", path, exc)
+
+
 def _ort():
+    load_vc_runtime()
     import onnxruntime as ort  # imported lazily so the UI can start without it
 
     return ort

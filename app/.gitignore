@@ -1,4 +1,7 @@
 .venv/
+python/
+python.tmp/
+python.download
 __pycache__/
 *.pyc
 models/*.onnx

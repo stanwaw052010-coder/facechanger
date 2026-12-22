@@ -96,6 +96,7 @@ def main() -> int:
     try:
         from visage.engine import providers
 
+        providers.load_vc_runtime()
         import onnxruntime as ort
 
         print("Providers compiled in:", ", ".join(ort.get_available_providers()))
