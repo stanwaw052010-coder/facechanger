@@ -40,6 +40,7 @@ h3{font:600 18px/1.3 var(--sa)}
 .btn.main:hover{transform:translateY(-2px);box-shadow:0 16px 36px -12px rgba(143,107,255,.85)}
 .btn.alt{border-color:var(--ln2);background:rgba(255,255,255,.03)}
 .btn.alt:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
+.ghi{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--ln2);flex:none}.ghi:hover{border-color:rgba(255,255,255,.3)}.ghi svg{width:20px;height:20px}
 .btn.sm{min-height:44px;padding:0 16px;border-radius:12px;font-size:15px}
 
 /* nav */
@@ -203,6 +204,7 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
  <div class="wrap navin">
   <a class="brand" href="#top" aria-label="Visage Live"><svg aria-hidden="true"><use href="#logo"/></svg><span>Visage Live</span></a>
   <nav class="links" aria-label="Sections"><a href="#how" data-i="navHow">How it works</a><a href="#steady" data-i="navNew">New in 1.3</a><a href="#features" data-i="navFeat">Features</a><a href="#faq" data-i="navFaq">FAQ</a></nav>
+  <a class="ghi" href="https://github.com/stanwaw052010-coder/facechanger" aria-label="GitHub"><svg aria-hidden="true"><use href="#i-gh"/></svg></a>
   <div class="lang" role="group" aria-label="Language"><button type="button" id="lRu" aria-pressed="false">RU</button><button type="button" id="lEn" aria-pressed="true">EN</button></div>
   <a class="btn sm main dl" href="#download"><svg aria-hidden="true"><use href="#i-dl"/></svg><span class="t" data-i="navDl">Download</span></a>
  </div>
@@ -217,7 +219,7 @@ footer{padding-block:40px 48px;border-top:1px solid var(--ln);color:var(--di);fo
    <p class="badge" data-i="badge">100% FREE. FOREVER.</p>
    <div class="ctas">
     <a class="btn main dl" href="#download"><svg aria-hidden="true"><use href="#i-dl"/></svg><span data-i="ctaDl">Download for Windows</span></a>
-    <a class="btn alt" href="#how" data-i="ctaHow">How it works</a>
+    <a class="btn alt" href="https://github.com/stanwaw052010-coder/facechanger"><svg aria-hidden="true"><use href="#i-gh"/></svg><span data-i="ctaGh">Code on GitHub</span></a>
    </div>
    <p class="meta" data-i="heroMeta">Windows 10 &amp; 11 · NVIDIA, AMD, Intel · No sign-up</p>
   </div>
@@ -331,7 +333,7 @@ const T = {
   navHow: 'How it works', navNew: 'New in 1.3', navFeat: 'Features', navFaq: 'FAQ', navDl: 'Download',
   h1: 'A new face\nfor your webcam.',
   heroSub: 'Upload one photo, turn on your camera, and stream, call or record with a different face in real time. It runs on your PC and costs nothing.',
-  badge: '100% FREE. FOREVER.', ctaDl: 'Download for Windows', ctaHow: 'How it works',
+  badge: '100% FREE. FOREVER.', ctaDl: 'Download for Windows', ctaHow: 'How it works', ctaGh: 'Code on GitHub',
   heroMeta: 'Windows 10 & 11 · NVIDIA, AMD, Intel · No sign-up',
   tagL: 'Camera · 106 points', tagR: 'New face', tagAI: 'AI-generated', cvAlt: 'Webcam frame with face-tracking points, and the same frame with a new face',
   demoNote1: 'A real frame and the app\'s real output, not a mock-up.',
@@ -371,7 +373,7 @@ const T = {
   navHow: 'Как это работает', navNew: 'Новое в 1.3', navFeat: 'Возможности', navFaq: 'Вопросы', navDl: 'Скачать',
   h1: 'Новое лицо\nдля вашей камеры.',
   heroSub: 'Загрузите одно фото, включите камеру — и стримьте, созванивайтесь или записывайте видео с другим лицом в реальном времени. Всё работает на вашем ПК и ничего не стоит.',
-  badge: '100% БЕСПЛАТНО. НАВСЕГДА.', ctaDl: 'Скачать для Windows', ctaHow: 'Как это работает',
+  badge: '100% БЕСПЛАТНО. НАВСЕГДА.', ctaDl: 'Скачать для Windows', ctaHow: 'Как это работает', ctaGh: 'Код на GitHub',
   heroMeta: 'Windows 10 и 11 · NVIDIA, AMD, Intel · Без регистрации',
   tagL: 'Камера · 106 точек', tagR: 'Новое лицо', tagAI: 'Создано ИИ', cvAlt: 'Кадр с веб-камеры с точками трекинга лица и тот же кадр с новым лицом',
   demoNote1: 'Настоящий кадр и настоящий результат программы, а не макет.',
