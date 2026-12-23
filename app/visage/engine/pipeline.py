@@ -19,6 +19,7 @@ from .blending import (MASK_RES, apply_color, box_mask, build_mask, color_stats,
                        paste_back)
 from .detector import SCRFD, Face
 from .enhance import SIZE as ENHANCE_SIZE, AsyncEnhancer, EnhanceJob, flow_grey
+from .identity import FaceMemory
 from .models import models_dir
 from .networks import GFPGAN, ArcFace, InSwapper, Landmark106
 from .shield import conceal_faces, unswapped_weight
@@ -47,6 +48,7 @@ class SwapSettings:
     async_swap: bool = False        # motion-compensated mode for slow hardware
     show_overlay: bool = False      # draw tracking landmarks
     face_shield: bool = True        # never let the real face show while swapping
+    remember_face: bool = True      # go back to the user after somebody covered them
 
     def with_(self, **kw) -> "SwapSettings":
         return replace(self, **kw)
@@ -165,6 +167,9 @@ class FaceSwapPipeline:
         self.others: list[Face] = []      # faces in view that are not being swapped
         self._other_tracker = FaceTracker(hold_frames=10)
         self._primary: Optional[np.ndarray] = None   # box of the face being swapped
+        # On the CPU even when the swap uses a GPU: it runs rarely and beside the video.
+        self.memory = FaceMemory(lambda: ArcFace(providers.create_session(
+            str(self.root / "w600k_r50.onnx"), "cpu", "light")))
         self.history = FaceHistory()
         # (latent, uid) in one tuple: the UI thread replaces it while a face is generated
         self._source: tuple[Optional[np.ndarray], Optional[int]] = (None, None)
@@ -248,6 +253,7 @@ class FaceSwapPipeline:
     def reset_tracking(self) -> None:
         self.tracker.reset()
         self._other_tracker.reset()
+        self.memory.reset()
         self._primary = None
         self.history.reset()
         if self.async_enhancer is not None:
@@ -256,6 +262,7 @@ class FaceSwapPipeline:
     def close(self, wait: bool = False) -> None:
         """Stop background work (the enhancer thread) before this pipeline is
         dropped. ``wait``: until a run in progress has finished."""
+        self.memory.close(wait)
         if self.async_enhancer is not None:
             self.async_enhancer.close(wait)
 
@@ -284,6 +291,9 @@ class FaceSwapPipeline:
             # Stay with the same person. "The largest face" would jump to
             # somebody who leans closer and leave the user's real face in view.
             main = pick_same_face(self._primary, faces)
+            if s.remember_face:
+                # The place alone is not enough once somebody covered the user.
+                main = self.memory.choose(frame, faces, main, t)
             self._primary = main.bbox.copy()
             others = [f for f in faces if f is not main]
             faces = [main]

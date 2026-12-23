@@ -48,9 +48,15 @@ class ArcFace:
         self.input_name = session.get_inputs()[0].name
         self.output_names = [o.name for o in session.get_outputs()]
 
+    @classmethod
+    def align(cls, img: np.ndarray, kps: np.ndarray) -> np.ndarray:
+        m = estimate_norm(kps, cls.SIZE)
+        return cv2.warpAffine(img, m, (cls.SIZE, cls.SIZE), borderValue=0.0)
+
     def embed(self, img: np.ndarray, kps: np.ndarray) -> np.ndarray:
-        m = estimate_norm(kps, self.SIZE)
-        crop = cv2.warpAffine(img, m, (self.SIZE, self.SIZE), borderValue=0.0)
+        return self.embed_aligned(self.align(img, kps))
+
+    def embed_aligned(self, crop: np.ndarray) -> np.ndarray:
         blob = cv2.dnn.blobFromImage(crop, 1.0 / 127.5, (self.SIZE, self.SIZE),
                                      (127.5, 127.5, 127.5), swapRB=True)
         emb = self.session.run(self.output_names, {self.input_name: blob})[0][0]

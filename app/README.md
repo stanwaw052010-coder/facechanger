@@ -107,7 +107,7 @@ python run.py
 | Sharpness / Edge softness | Detail of the pasted face / feathering of the blend boundary |
 | Precise face mask | Blends along your face outline (106 landmarks) instead of an oval |
 | Keep my mouth | Shows your real mouth (teeth, tongue); looks more natural while talking |
-| Swap every face | Swaps all faces in view. Off: one face is swapped, and the app stays with the same person when somebody else comes closer |
+| Swap every face | Swaps all faces in view. Off: one face is swapped, and the app stays with the same person when somebody else comes closer. If they cover your face completely, the swap returns to you about half a second after you can be seen again |
 | High detail (256 px) | Runs the generator on 4 sub-images: about 40% sharper on a webcam close-up, at 4× the GPU work. On by itself on NVIDIA GPUs (*auto quality*), and switched off again if the GPU can't keep the camera's frame rate. Once you set it yourself, the app leaves it alone |
 | Face enhancer (GFPGAN) | Restores fine detail (skin, eyes, teeth). Since 1.3.1 it runs on its own thread beside the video, so switching it on does not lower the frame rate: between enhancer updates its detail follows your face (optical flow), and fades out where it can't (a mouth opening, a hand in front of the face). The stats line shows how many updates per second your PC manages (*Enhance n/s*). If the video falls behind the camera, the enhancer gives up GPU time first. Needs the optional model; GPU recommended |
 | Compute device | NVIDIA CUDA / DirectML / CPU. Only devices that passed a real test can be selected |
@@ -146,7 +146,7 @@ Good to know:
 * Your real webcam can usually be used by only one program at a time. Leave it to Visage Live and select *OBS Virtual Camera* everywhere else. Visage Live refuses to use *OBS Virtual Camera* as its own input, because that would feed its output back into itself.
 * The virtual camera sends the full output resolution (e.g. 1280×720) at the rate frames are processed, with no extra buffering; the hand-over takes under 1 ms.
 * When you press *Stop Camera*, viewers see a *Camera paused* card. If the webcam disconnects, they see *Waiting for the camera...* until it is back. They never see a frozen face.
-* **Face shield** (on by default) protects your identity on air. Whenever the swapped face cannot be shown, the picture is blurred instead of showing your real face. That happens while the models are still loading, while a new swapped face is being prepared, when your head is turned too far for the detector, when your face is covered, or when nobody is in view. Other people in the picture are blurred too, and the swap stays with the same person when somebody comes closer. No automatic protection is perfect: don't make it your only safeguard.
+* **Face shield** (on by default) protects your identity on air. Whenever the swapped face cannot be shown, the picture is blurred instead of showing your real face. That happens while the models are still loading, while a new swapped face is being prepared, when your head is turned too far for the detector, when your face is covered, or when nobody is in view. Other people in the picture are blurred too, and the swap stays with the same person when somebody comes closer. If somebody covers you completely, the swap is on them for that moment; when your face can be seen again it is blurred until the app has recognised you. No automatic protection is perfect: don't make it your only safeguard.
 * For a smooth stream you need a GPU. On a CPU the swapped face itself updates only about once a second (motion-compensated mode keeps it moving with your head).
 * Linux: create a v4l2loopback device (`sudo modprobe v4l2loopback devices=1 exclusive_caps=1`). macOS: OBS 30 or newer provides the virtual camera.
 
@@ -220,6 +220,7 @@ Run **`check_system.bat`** first. It lists packages, tests each compute device o
 * Only use photos of people who have **given you consent**. Do not impersonate, deceive, harass, or create sexual or defamatory content. Depending on where you live, this can be illegal.
 * Saved screenshots, recordings and the virtual camera are labelled *"AI-generated face"* by default (Output → *AI-generated label*). Keep that label when you share or stream.
 * In streams and calls, tell your audience that the face is synthetic. Using it to pass yourself off as a real, identifiable person can be fraud or impersonation.
+* To know who is who after somebody covered you, the app keeps a few descriptions (512 numbers each) of the face being swapped. They stay in memory, are never saved or sent, and are erased when you stop the camera.
 * Camera frames and photos are processed **only on your computer**. The app makes network connections only to download models, and only when you ask it to.
 
 ## 8. Development and tests
