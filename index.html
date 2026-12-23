@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visage Live</title>
+<title>Free real-time face swap for your webcam | Visage Live</title>
 <meta name="claude:search" content="A short, friendly landing page for Visage Live, a free Windows app that swaps your face in real time on a webcam, in English and Russian with a language switch. Visitors drag a before and after line across a real webcam frame that shows the app's face-tracking points on one side and its face-swap output on the other, read three simple steps, see which streaming and calling apps it works with, the feature list, FAQ and a download section. Similar to a casual app launch page for streamers.">
 <meta name="description" content="Visage Live is a free Windows app that swaps your face on a webcam in real time. It runs locally on your PC and works in OBS, Discord, Zoom and Telegram.">
 <meta name="theme-color" content="#0d0d12">
@@ -11,6 +11,10 @@
 <meta property="og:title" content="Visage Live: a new face for your webcam">
 <meta property="og:description" content="Free real-time face swap for your webcam. Runs on your PC, works in OBS, Discord, Zoom and Telegram.">
 <link rel="canonical" href="https://www.facechanger.lol/">
+<link rel="alternate" hreflang="en" href="https://www.facechanger.lol/">
+<link rel="alternate" hreflang="ru" href="https://www.facechanger.lol/ru/">
+<link rel="alternate" hreflang="x-default" href="https://www.facechanger.lol/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Visage Live","url":"https://www.facechanger.lol/","inLanguage":"en","operatingSystem":"Windows 10, Windows 11","applicationCategory":"MultimediaApplication","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":"https://github.com/stanwaw052010-coder/facechanger"}</script>
 <meta property="og:url" content="https://www.facechanger.lol/">
 <meta property="og:image" content="https://www.facechanger.lol/media/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -351,6 +355,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 /* ---------- texts ---------- */
 const T = {
  en: {
+  title: 'Free real-time face swap for your webcam | Visage Live',
   navHow: 'How it works', navNew: 'New in 1.3', navFeat: 'Features', navFaq: 'FAQ', navDl: 'Download',
   h1: 'A new face\nfor your webcam.',
   heroSub: 'Upload one photo, turn on your camera, and stream, call or record with a different face in real time. It runs on your PC and costs nothing.',
@@ -395,6 +400,7 @@ const T = {
   foot: 'Use faces only with the owner\'s consent and keep the “AI-generated” label on. Face models by InsightFace are for non-commercial use only. This site counts visits without cookies (Vercel Web Analytics).'
  },
  ru: {
+  title: 'Поменять лицо на вебке в реальном времени, бесплатно | Visage Live',
   navHow: 'Как это работает', navNew: 'Новое в 1.3', navFeat: 'Возможности', navFaq: 'Вопросы', navDl: 'Скачать',
   h1: 'Новое лицо\nдля вашей камеры.',
   heroSub: 'Загрузите одно фото, включите камеру — и стримьте, созванивайтесь или записывайте видео с другим лицом в реальном времени. Всё работает на вашем ПК и ничего не стоит.',
@@ -446,6 +452,7 @@ function setLang(l, save) {
   lang = T[l] ? l : 'en';
   const t = T[lang];
   document.documentElement.lang = lang;
+  document.title = t.title;
   for (const el of document.querySelectorAll('[data-i]')) { const v = t[el.dataset.i]; if (typeof v === 'string') el.textContent = v; }
   $('steps').innerHTML = t.steps.map(([h, p], i) => `<li class="step"><span class="n">${i + 1}</span><h3>${esc(h)}</h3><p>${esc(p)}</p></li>`).join('');
   $('apps-list').innerHTML = t.apps.map(a => `<span>${esc(a)}</span>`).join('') + `<small>${esc(t.appsNote)}</small>`;
@@ -463,10 +470,12 @@ function setLang(l, save) {
   $('lRu').setAttribute('aria-pressed', lang === 'ru'); $('lEn').setAttribute('aria-pressed', lang === 'en');
   if (save) try { localStorage.setItem('vl-lang', lang); } catch (e) {}
 }
+const PAGE = document.documentElement.lang; // 'ru' on /ru/, which docs/build_ru.js makes from this file
 const CIS = /^(ru|be|kk|ky|tg|uz|hy|az)\b/i;
 function pickLang() {
   const h = location.hash.slice(1);
   if (h === 'ru' || h === 'en') return h;
+  if (PAGE === 'ru') return 'ru';
   try { const s = localStorage.getItem('vl-lang'); if (s === 'ru' || s === 'en') return s; } catch (e) {}
   return (navigator.languages || [navigator.language || 'en']).some(l => CIS.test(l)) ? 'ru' : 'en';
 }
