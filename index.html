@@ -10,8 +10,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Visage Live: a new face for your webcam">
 <meta property="og:description" content="Free real-time face swap for your webcam. Runs on your PC, works in OBS, Discord, Zoom and Telegram.">
-<meta property="og:url" content="https://facechanger.vercel.app/">
-<meta property="og:image" content="https://facechanger.vercel.app/media/share.jpg">
+<link rel="canonical" href="https://www.facechanger.lol/">
+<meta property="og:url" content="https://www.facechanger.lol/">
+<meta property="og:image" content="https://www.facechanger.lol/media/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="VisageLive: one person, four AI-generated faces, in real time">
@@ -358,7 +359,7 @@ const T = {
   send: 'Send to my PC',
   sendNote: 'Visage Live runs on a Windows PC. Send yourself the link and open it there.',
   sendCopied: 'Link copied. Paste it into a chat with yourself and open it on your PC.',
-  sendManual: 'Open this address on your PC: facechanger.vercel.app',
+  sendManual: 'Open this address on your PC: facechanger.lol',
   heroMeta: 'Windows 10 & 11 · NVIDIA, AMD, Intel · No sign-up',
   tagL: 'Camera · 106 points', tagR: 'New face', tagAI: 'AI-generated', cvAlt: 'Webcam frame with face-tracking points, and the same frame with a new face',
   demoNote1: 'A real frame and the app\'s real output, not a mock-up.',
@@ -402,7 +403,7 @@ const T = {
   send: 'Отправить на компьютер',
   sendNote: 'Программа работает на компьютере с Windows. Отправьте ссылку себе и откройте её там.',
   sendCopied: 'Ссылка скопирована. Вставьте её в чат с самим собой и откройте на компьютере.',
-  sendManual: 'Откройте этот адрес на компьютере: facechanger.vercel.app',
+  sendManual: 'Откройте этот адрес на компьютере: facechanger.lol',
   heroMeta: 'Windows 10 и 11 · NVIDIA, AMD, Intel · Без регистрации',
   tagL: 'Камера · 106 точек', tagR: 'Новое лицо', tagAI: 'Создано ИИ', cvAlt: 'Кадр с веб-камеры с точками трекинга лица и тот же кадр с новым лицом',
   demoNote1: 'Настоящий кадр и настоящий результат программы, а не макет.',
@@ -480,7 +481,7 @@ else $('dlMain').addEventListener('click', e => { e.preventDefault(); $('dlNote'
 
 /* ---------- phones: the app needs a PC, so offer to send the link there ---------- */
 const PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const SITE = 'https://facechanger.vercel.app/';
+const SITE = 'https://www.facechanger.lol/';
 function sendNote(key) { // the key stays on the element, so switching the language keeps the message
   for (const p of document.querySelectorAll('.sendNote')) { p.dataset.i = key; p.textContent = T[document.documentElement.lang][key]; }
 }

@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.7" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.7-8f6bff?style=for-the-badge"></a>
-  <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
+  <a href="https://www.facechanger.lol"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.lol-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-5b6170?style=for-the-badge"></a>
@@ -30,7 +30,7 @@
   <a href="#-install-in-3-steps">Install</a> ·
   <a href="#-streams-discord-and-telegram">Streams and calls</a> ·
   <a href="#-faq">FAQ</a> ·
-  <a href="https://facechanger.vercel.app">Website</a>
+  <a href="https://www.facechanger.lol">Website</a>
 </p>
 
 ---
@@ -187,7 +187,7 @@ Visage Live is free and ad-free. A star takes one click, and stars are what push
 |---|---|
 | [`app/`](app/) | the app's source code (Python, PySide6, ONNX Runtime) and the [full manual](app/README.md) |
 | [`VisageLive.zip`](VisageLive.zip) | the ready-to-install archive |
-| `index.html`, `media/` | the website [facechanger.vercel.app](https://facechanger.vercel.app) |
+| `index.html`, `media/` | the website [facechanger.lol](https://www.facechanger.lol) |
 | `docs/`, `promo/` | README images and promo videos |
 | [`LICENSE`](LICENSE) | the MIT licence for the code |
 

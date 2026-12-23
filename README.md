@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.7" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.7-8f6bff?style=for-the-badge"></a>
-  <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
+  <a href="https://www.facechanger.lol"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.lol-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
   <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-5b6170?style=for-the-badge"></a>
@@ -30,7 +30,7 @@
   <a href="#-установка-в-3-шага">Установка</a> ·
   <a href="#-стрим-discord-и-telegram">Стрим и звонки</a> ·
   <a href="#-faq">FAQ</a> ·
-  <a href="https://facechanger.vercel.app">Сайт</a>
+  <a href="https://www.facechanger.lol">Сайт</a>
 </p>
 
 ---
@@ -187,7 +187,7 @@ Visage Live бесплатная и без рекламы. Звезда — эт
 |---|---|
 | [`app/`](app/) | исходный код программы (Python, PySide6, ONNX Runtime) и [подробная инструкция](app/README.md) на английском |
 | [`VisageLive.zip`](VisageLive.zip) | готовый архив для установки |
-| `index.html`, `media/` | сайт [facechanger.vercel.app](https://facechanger.vercel.app) |
+| `index.html`, `media/` | сайт [facechanger.lol](https://www.facechanger.lol) |
 | `docs/`, `promo/` | картинки для README и промо-ролики |
 | [`LICENSE`](LICENSE) | лицензия MIT на код |
 
