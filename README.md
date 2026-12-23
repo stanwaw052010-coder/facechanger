@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.6" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.6-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Скачать v1.3.7" src="https://img.shields.io/badge/%E2%AC%87%20%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C-v1.3.7-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Сайт" src="https://img.shields.io/badge/%D0%A1%D0%B0%D0%B9%D1%82-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Цена: 0 ₽" src="https://img.shields.io/badge/%D0%A6%D0%B5%D0%BD%D0%B0-0%20%E2%82%BD-3fd39a?style=for-the-badge">
   <img alt="Windows 10 и 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -150,7 +150,7 @@
 </details>
 
 <details><summary><b>Почему размыт человек рядом со мной?</b></summary><br>
-Это <b>Face shield</b>. С версии 1.3.5 он размывает все лица, которые не заменяются. Раньше программа меняла самое крупное лицо в кадре: если кто-то наклонялся ближе к камере, замена переходила на него, а твоё лицо оставалось открытым. Теперь замена остаётся на тебе. Чтобы показать гостя, включи <b>Swap every face</b> или выключи щит.
+Это <b>Face shield</b>. С версии 1.3.5 он размывает все лица, которые не заменяются. Раньше программа меняла самое крупное лицо в кадре: если кто-то наклонялся ближе к камере, замена переходила на него, а твоё лицо оставалось открытым. Теперь замена остаётся на тебе. А если тебя закрыли целиком, с версии 1.3.7 программа узнаёт тебя по лицу и возвращает замену, как только тебя снова видно. Чтобы показать гостя, включи <b>Swap every face</b> или выключи щит.
 </details>
 
 <details><summary><b>Без NVIDIA работает?</b></summary><br>
@@ -201,4 +201,4 @@ Visage Live бесплатная и без рекламы. Звезда — эт
 
 Модели ИИ в эту лицензию не входят: программа скачивает их отдельно, и у каждой своя лицензия. Модели InsightFace разрешены **только для некоммерческого использования**, GFPGAN — Apache-2.0. Подробности в [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.6 · Windows 10 и 11 · сделано для стримеров</sub></p>
+<p align="center"><sub>Visage Live 1.3.7 · Windows 10 и 11 · сделано для стримеров</sub></p>

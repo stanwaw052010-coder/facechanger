@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.6" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.6-8f6bff?style=for-the-badge"></a>
+  <a href="https://github.com/stanwaw052010-coder/facechanger/releases/latest/download/VisageLive.zip"><img alt="Download v1.3.7" src="https://img.shields.io/badge/%E2%AC%87%20Download-v1.3.7-8f6bff?style=for-the-badge"></a>
   <a href="https://facechanger.vercel.app"><img alt="Website" src="https://img.shields.io/badge/Website-facechanger.vercel.app-4d8dff?style=for-the-badge"></a>
   <img alt="Price: $0" src="https://img.shields.io/badge/Price-%240-3fd39a?style=for-the-badge">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e1e28?style=for-the-badge">
@@ -150,7 +150,7 @@ Update to 1.3.4. The face mask reaches onto the forehead above the brows, and th
 </details>
 
 <details><summary><b>Why is the person next to me blurred?</b></summary><br>
-That is <b>Face shield</b>. Since 1.3.5 it blurs every face that is not being swapped. Before, the app swapped the largest face in view: when somebody leaned closer to the camera, the swap moved to them and your own face was left uncovered. Now the swap stays on you. To show a guest, turn on <b>Swap every face</b> or turn the shield off.
+That is <b>Face shield</b>. Since 1.3.5 it blurs every face that is not being swapped. Before, the app swapped the largest face in view: when somebody leaned closer to the camera, the swap moved to them and your own face was left uncovered. Now the swap stays on you. If somebody covers you completely, since 1.3.7 the app recognises your face and brings the swap back as soon as you can be seen again. To show a guest, turn on <b>Swap every face</b> or turn the shield off.
 </details>
 
 <details><summary><b>Does it work without NVIDIA?</b></summary><br>
@@ -201,4 +201,4 @@ The Visage Live code is released under the **[MIT License](LICENSE)**: you can u
 
 The AI models are not covered by it: the app downloads them separately and each keeps its own licence. The InsightFace models are for **non-commercial use only**; GFPGAN is Apache-2.0. Details in [app/README.md](app/README.md#3-ai-models-and-licences).
 
-<p align="center"><sub>Visage Live 1.3.6 · Windows 10 and 11 · made for streamers</sub></p>
+<p align="center"><sub>Visage Live 1.3.7 · Windows 10 and 11 · made for streamers</sub></p>
