@@ -15,6 +15,8 @@ Now it runs on its own thread and the frame loop never waits for it:
   with optical flow between the camera's aligned face crops. Where the flow
   cannot explain the change (teeth appearing, a hand in front of the face)
   the detail fades out there instead of leaving a ghost.
+* A blink is over before the next layer arrives, so the detail of the eyes is
+  also remembered for the last few different states of the eyes (eyes.py).
 
 On a fast GPU the layer is one frame old and the result is practically the
 same as running GFPGAN on every frame. On a slow one the enhancement updates
@@ -34,10 +36,12 @@ from typing import Callable, Optional
 import cv2
 import numpy as np
 
+from .eyes import EYES, EyeMemory, eye_mean, eye_region
+from .flow import FLOW_DEADZONE, FLOW_RES, flow_grey, follow, move, soft  # noqa: F401
+
 log = logging.getLogger(__name__)
 
 SIZE = 512             # output side, ArcFace-aligned (GFPGAN works at 512)
-FLOW_RES = 128         # optical flow runs on the camera face crop at this size
 ERR_FLOOR = 2.5        # mismatch (grey levels) that is only camera noise: detail kept in full
 ERR_SCALE = 10.0       # mismatch above the floor at which detail drops to 1/e
 SCENE_CUT = 24.0       # mean mismatch that means "not the same face any more"
@@ -45,10 +49,8 @@ FULL_AGE_S = 0.4       # a layer is used at full strength up to this age...
 MAX_AGE_S = 2.0        # ...and fades out until this age
 FADE_IN_S = 0.25       # the enhancement of a newly found face fades in
 SEEN_S = 0.5           # faces seen this recently take turns on the worker
-# Moving the detail layer by a fraction of a pixel (bilinear resampling) softens
-# the very detail it carries, so tiny motion is left alone and real motion is
-# followed with cubic resampling. Both measured on a synthetic talking head.
-FLOW_DEADZONE = 0.25   # flow shorter than this (px at FLOW_RES) counts as no motion
+# Bilinear resampling softens the very detail the layer carries, so motion is
+# followed with cubic resampling. Measured on a synthetic talking head.
 DETAIL_INTERP = cv2.INTER_CUBIC
 MIN_DUTY = 0.15        # the worker always keeps at least this share of its time
 GOVERN_EVERY_S = 1.5
@@ -75,20 +77,9 @@ class _Layer:
     born: float            # capture time of this track's first layer
 
 
-def flow_grey(crop: np.ndarray) -> np.ndarray:
-    """Aligned camera face crop (any size) -> FLOW_RES grey uint8."""
-    g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-    if g.shape[0] != FLOW_RES:
-        g = cv2.resize(g, (FLOW_RES, FLOW_RES), interpolation=cv2.INTER_AREA)
-    return g
-
-
-def _soft(g: np.ndarray) -> np.ndarray:
-    return cv2.GaussianBlur(g, (5, 5), 0).astype(np.float32)
-
-
-_GY, _GX = np.mgrid[0:FLOW_RES, 0:FLOW_RES].astype(np.float32)
-_GY_OUT, _GX_OUT = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
+def _trust(err: np.ndarray) -> np.ndarray:
+    """Mismatch -> how much of the detail is kept (1 = all)."""
+    return np.exp(-np.maximum(err - ERR_FLOOR, 0.0) / ERR_SCALE)
 
 
 class AsyncEnhancer:
@@ -107,9 +98,9 @@ class AsyncEnhancer:
         self._closed = False
         self._thread: Optional[threading.Thread] = None
         self._layers: dict[int, _Layer] = {}
+        self._eyes = EyeMemory()
         self._seen: dict[int, float] = {}
         self._done: collections.deque = collections.deque(maxlen=24)
-        self._local = threading.local()
         # On a CPU the worker competes with the frame loop for the same cores.
         self.max_duty = 1.0 if device != "cpu" else 0.35
         self.duty = self.max_duty
@@ -157,6 +148,7 @@ class AsyncEnhancer:
             for k in [k for k, seen in self._seen.items() if abs(now - seen) > 2.0]:
                 del self._seen[k]
                 self._layers.pop(k, None)
+                self._eyes.forget(k)
             layer = self._layers.get(tid)
         if layer is None or layer.key != key or strength <= 0.0:
             return face
@@ -166,31 +158,34 @@ class AsyncEnhancer:
         fade = 1.0 if age <= FULL_AGE_S else 1.0 - (age - FULL_AGE_S) / (MAX_AGE_S - FULL_AGE_S)
         fade *= min(1.0, max(0.0, (now - layer.born) / FADE_IN_S + 0.2))
 
+        eyes = None
         if age > 1e-6 or not np.array_equal(grey, layer.grey):
-            # flow from this frame to the layer's frame: where each pixel was then
-            flow = self._dis().calc(grey, layer.grey, None)
-            if FLOW_DEADZONE > 0:
-                # sub-pixel resampling softens fine detail: leave tiny motion alone
-                mag = np.sqrt(flow[..., 0] ** 2 + flow[..., 1] ** 2)
-                flow *= (np.maximum(mag - FLOW_DEADZONE, 0.0) / np.maximum(mag, 1e-6))[..., None]
-            then = _soft(cv2.remap(layer.grey, _GX + flow[..., 0], _GY + flow[..., 1],
-                                   cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
-            err = cv2.GaussianBlur(np.abs(then - _soft(grey)), (7, 7), 0)
+            now_soft = soft(grey)
+            flow, err = follow(grey, now_soft, layer.grey)
             if float(err.mean()) > SCENE_CUT:
                 return face
-            w = np.exp(-np.maximum(err - ERR_FLOOR, 0.0) / ERR_SCALE) * fade
-            if flow.any():
-                bx, by = cv2.split(cv2.resize(flow * (SIZE / FLOW_RES), (SIZE, SIZE),
-                                              interpolation=cv2.INTER_LINEAR))
-                detail = cv2.remap(layer.detail, _GX_OUT + bx, _GY_OUT + by, DETAIL_INTERP,
-                                   borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            else:
-                detail = layer.detail      # no motion: no resampling at all
+            w = _trust(err) * fade
+            eye_err = eye_mean(err[EYES.part])
+            if eye_err > 0.5 * ERR_FLOOR:
+                eyes = self._eyes.fit(tid, key, now, grey, now_soft, layer.grey_f, layer.t, eye_err,
+                                      DETAIL_INTERP, cv2.BORDER_CONSTANT)
+            detail = move(layer.detail, flow, SIZE / FLOW_RES, DETAIL_INTERP, cv2.BORDER_CONSTANT)
             w = cv2.resize(w * strength, (SIZE, SIZE), interpolation=cv2.INTER_LINEAR)
         else:
             detail, w = layer.detail, np.full((SIZE, SIZE), fade * strength, np.float32)
         w = w.astype(np.float32, copy=False)
-        return cv2.add(face, cv2.multiply(detail, cv2.merge((w, w, w))), dtype=cv2.CV_8U)
+        if eyes is None:
+            return cv2.add(face, cv2.multiply(detail, cv2.merge((w, w, w))), dtype=cv2.CV_8U)
+        # The newest layer shows another moment of a blink: earlier eyes instead.
+        region = eye_region(SIZE)
+        mine = (region.mask * eyes.share).astype(np.float32)
+        w[region.part] *= 1.0 - mine
+        add = cv2.multiply(detail, cv2.merge((w, w, w)))
+        grow = min(1.0, max(0.0, (now - layer.born) / FADE_IN_S + 0.2))
+        e = cv2.resize(_trust(eyes.err), mine.shape[::-1], interpolation=cv2.INTER_LINEAR)
+        e = (e * mine * (grow * strength * eyes.fade)).astype(np.float32)
+        add[region.part] += cv2.multiply(eyes.moved, cv2.merge((e, e, e)))
+        return cv2.add(face, add, dtype=cv2.CV_8U)
 
     def rate(self, now: Optional[float] = None) -> float:
         """Enhancer updates per second (0 when idle for a while)."""
@@ -222,6 +217,7 @@ class AsyncEnhancer:
         worker wakes up so the new face gets its detail without delay."""
         with self._cond:
             self._layers.clear()
+            self._eyes.clear()
             self._seen.clear()
             self._wake = True
             self._cond.notify_all()
@@ -234,6 +230,7 @@ class AsyncEnhancer:
             self._closed = True
             self._job = None
             self._layers.clear()
+            self._eyes.clear()
             self._cond.notify_all()
         self._run = None
         thread = self._thread
@@ -241,12 +238,6 @@ class AsyncEnhancer:
             thread.join(timeout=10.0)
 
     # ----------------------------------------------------------- worker side
-    def _dis(self):
-        dis = getattr(self._local, "dis", None)
-        if dis is None:
-            dis = self._local.dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST)
-        return dis
-
     def _loop(self) -> None:
         while True:
             with self._cond:
@@ -295,7 +286,9 @@ class AsyncEnhancer:
             prev = self._layers.get(job.tid)
             born = prev.born if (prev is not None and prev.key == job.key
                                  and job.t - prev.t <= MAX_AGE_S) else job.t
-            self._layers[job.tid] = _Layer(detail, job.grey, _soft(job.grey), job.key, job.t, born)
+            layer = _Layer(detail, job.grey, soft(job.grey), job.key, job.t, born)
+            self._layers[job.tid] = layer
+            self._eyes.remember(job.tid, detail, layer.grey, layer.grey_f, layer.key, layer.t)
             self._done.append(time.perf_counter())
             self.runs += 1
             self.run_ms = took if self.run_ms <= 0 else 0.8 * self.run_ms + 0.2 * took

@@ -39,6 +39,7 @@ from .camera import CameraStream
 from .lowlight import LowLightBoost
 from .models import models_dir, required_ready
 from .align import estimate_norm
+from .eyes import EyeMemory
 from .motion import aligned_grey, carry_face
 from .pipeline import FaceSwapPipeline, ReferenceAnalyzer, ReferenceFace, SwapResult, SwapSettings, draw_overlay
 from .recorder import VideoRecorder, draw_disclosure, save_image, timestamped
@@ -120,6 +121,7 @@ class ProcessingEngine:
         self._async_results: dict[int, SwapResult] = {}
         self._async_thread: Optional[threading.Thread] = None
         self._async_busy_ms = _Ema(0.2)
+        self._async_eyes = EyeMemory()   # through blinks (eyes.py)
         self._async_last: Optional[SwapResult] = None
 
         # Failures in a row, per thread: in motion-compensated mode the video
@@ -185,6 +187,7 @@ class ProcessingEngine:
             self._error_streaks = {"frame": 0, "swap": 0}
             with self._async_cond:
                 self._async_results.clear()
+                self._async_eyes.clear()
             self._emit("pipeline", state="ready", device=device, swapper=pipe.swapper_file,
                        message=f"Models loaded in {pipe.load_seconds:.1f}s")
             if old is not None:
@@ -227,6 +230,7 @@ class ProcessingEngine:
             pipe.set_source(ref)
         with self._async_cond:
             self._async_results.clear()
+            self._async_eyes.clear()
             self._async_last = None
 
     # ---------------------------------------------------------------- camera
@@ -247,6 +251,7 @@ class ProcessingEngine:
         with self._async_cond:
             self._async_job = None
             self._async_results.clear()
+            self._async_eyes.clear()
         self._proc_thread = threading.Thread(target=self._process_loop, args=(gen,),
                                              name="processing", daemon=True)
         self._proc_thread.start()
@@ -580,7 +585,7 @@ class ProcessingEngine:
                 res = last
             valid = None
             if res is not None:
-                carried = self._carry(frame, f, res)
+                carried = self._carry(frame, f, res, self._async_eyes)
                 res, valid = carried if carried is not None else (None, None)
             plan.append((f, res, valid))
         if s.face_shield:
@@ -595,6 +600,7 @@ class ProcessingEngine:
             for tid in list(self._async_results):
                 if tid not in live_ids:
                     del self._async_results[tid]
+                    self._async_eyes.forget(tid)
         if s.show_overlay:
             draw_overlay(out, faces)
         t2 = time.perf_counter()
@@ -603,14 +609,15 @@ class ProcessingEngine:
                      "composite_ms": (t2 - t1) * 1000}
 
     @staticmethod
-    def _carry(frame: np.ndarray, face, res: SwapResult):
+    def _carry(frame: np.ndarray, face, res: SwapResult, eyes: Optional[EyeMemory] = None):
         """The newest generated face, carried to this frame: (result, validity
         map or None), or None when it shows another view of the face (the head
         turned since) and must not be used. See motion.py."""
         if res.grey is None or not res.grey_size:
             return res, None
         grey_now = aligned_grey(frame, estimate_norm(face.kps, res.grey_size), res.grey_size)
-        carried = carry_face(res.crop, res.grey, grey_now)
+        carried = carry_face(res.crop, res.grey, grey_now, eyes, face.track_id,
+                             (res.source_uid, res.size), res.created, time.perf_counter())
         if carried is None:
             return None
         crop, valid = carried

@@ -21,8 +21,13 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from visage.engine import camera, models, recorder  # noqa: E402
+from visage.engine.align import arcface_template  # noqa: E402
 from visage.engine.detector import Face  # noqa: E402
+from visage.engine.enhance import AsyncEnhancer, EnhanceJob  # noqa: E402
+from visage.engine.eyes import EYES, MAX_TRACKS, STATES, EyeMemory  # noqa: E402
+from visage.engine.flow import flow_grey, soft  # noqa: E402
 from visage.engine.identity import FaceMemory  # noqa: E402
+from visage.engine.motion import carry_face  # noqa: E402
 from visage.engine.recorder import VideoRecorder  # noqa: E402
 from visage.engine.runtime import ProcessingEngine  # noqa: E402
 from visage.engine.tracking import FaceTracker, pick_same_face  # noqa: E402
@@ -387,6 +392,136 @@ def test_batch_files_have_windows_line_ends():
     for bat in Path(__file__).resolve().parents[1].glob("*.bat"):
         data = bat.read_bytes()
         assert data.count(b"\n") == data.count(b"\r\n"), bat.name
+
+
+# ---- eyes through a blink (eyes.py) -----------------------------------------
+def _face_crop(shut: float, iris: tuple, skin: tuple, n: int = 256) -> np.ndarray:
+    """A drawn aligned face: skin, brows, mouth, and eyes closed by ``shut``."""
+    img = np.full((n, n, 3), skin, np.uint8)
+    k = n / 128.0
+    eyes = arcface_template(128)[:2]
+    for cx, cy in eyes:
+        c = (int(cx * k), int(cy * k))
+        cv2.ellipse(img, (c[0], int(c[1] - 13 * k)), (int(12 * k), int(2 * k)), 0, 0, 360, (40, 50, 60), -1)
+        if shut < 1.0:
+            eye = np.zeros((n, n), np.uint8)
+            cv2.ellipse(eye, c, (int(10 * k), int(5 * k)), 0, 0, 360, 255, -1)
+            eye[:int(c[1] + (2 * shut - 1) * 5 * k)] = 0
+            full = np.full_like(img, 235)
+            cv2.circle(full, c, int(4.5 * k), iris, -1)
+            cv2.circle(full, c, int(2 * k), (10, 10, 10), -1)
+            img[eye > 0] = full[eye > 0]
+        else:
+            cv2.ellipse(img, c, (int(10 * k), int(5 * k)), 0, 0, 180, (30, 30, 40), max(1, int(k)))
+    cv2.ellipse(img, (n // 2, int(100 * k)), (int(16 * k), int(4 * k)), 0, 0, 360, (90, 90, 190), -1)
+    return cv2.GaussianBlur(img, (0, 0), 0.6 * k)
+
+
+CAM = dict(iris=(220, 120, 40), skin=(170, 190, 220))     # the user: blue eyes
+REF = dict(iris=(30, 70, 120), skin=(150, 175, 215))      # the reference: brown eyes
+
+
+def _shown(shut_now: float, shut_made: float, memory, now: float, made: float) -> np.ndarray:
+    """What motion-compensated mode shows of the eyes (camera where the face is not valid)."""
+    cam = _face_crop(shut_now, **CAM)
+    out = carry_face(_face_crop(shut_made, **REF), flow_grey(_face_crop(shut_made, **CAM)),
+                     flow_grey(cam), memory, 1, ("ref",), made, now)
+    assert out is not None, "the face was dropped"
+    face, valid = out
+    v = np.ones((256, 256), np.float32) if valid is None else cv2.resize(valid, (256, 256))
+    return face * v[..., None] + cam * (1.0 - v[..., None])
+
+
+def _iris(img: np.ndarray) -> float:
+    """Blue minus red in the middle of both eyes: > 0 for the user's own eyes."""
+    vals = []
+    for cx, cy in arcface_template(256)[:2]:
+        y, x = int(cy), int(cx)
+        p = img[y - 7:y + 8, x - 7:x + 8].astype(np.float32)
+        vals.append(float((p[..., 0] - p[..., 2]).mean()))
+    return float(np.mean(vals))
+
+
+def test_eyes_blink_carried_face():
+    """The user's own eyes never show while the face made before (or during) a
+    blink is still in use; from the second blink on the shut eyes are shown."""
+    want_open, want_shut = _iris(_face_crop(0.0, **REF)), _iris(_face_crop(1.0, **REF))
+    own = _iris(_face_crop(0.0, **CAM))
+    assert own > want_open + 60
+    # as it was without the memory: the camera's eye after the blink
+    assert _iris(_shown(0.0, 1.0, None, 1.1, 1.0)) > want_open + 0.5 * (own - want_open)
+    mem = EyeMemory()
+    _shown(0.0, 0.0, mem, 1.00, 1.00)                       # open
+    for shut in (0.4, 1.0):                                 # the first blink begins
+        assert _iris(_shown(shut, 0.0, mem, 1.1, 1.0)) < want_open + 15
+    after = _iris(_shown(0.0, 1.0, mem, 1.3, 1.2))          # made while shut, open again
+    assert abs(after - want_open) < 15, (after, want_open)
+    shut = _shown(1.0, 0.0, mem, 3.0, 2.9)                  # the second blink
+    diff = np.abs(shut - _face_crop(1.0, **REF))[90:120, 60:200].mean()
+    assert diff < 6, diff
+    assert abs(_iris(shut) - want_shut) < 15
+
+
+def test_eyes_hand_over_face():
+    """Something covering the eyes and what is around them is not painted over."""
+    mem = EyeMemory()
+    _shown(0.0, 0.0, mem, 1.0, 1.0)
+    cam = _face_crop(0.0, **CAM)
+    rng = np.random.default_rng(3)
+    hand = cv2.resize(rng.integers(20, 120, (12, 20, 3)).astype(np.uint8), (256, 100))
+    cam[55:155] = hand
+    out = carry_face(_face_crop(0.0, **REF), flow_grey(_face_crop(0.0, **CAM)), flow_grey(cam),
+                     mem, 1, ("ref",), 1.0, 1.1)
+    if out is not None:
+        face, valid = out
+        assert valid is not None and float(valid[EYES.part].mean()) < 0.5, float(valid[EYES.part].mean())
+
+
+def test_eyes_blink_enhancer():
+    """The enhancer's detail of the eyes is back on the first open frame."""
+    def run(merged):
+        return np.clip(merged.astype(np.int16) + np.int16([-30, 0, 30]), 0, 255).astype(np.uint8)
+
+    def job(shut, t):
+        face = cv2.resize(_face_crop(shut, **REF), (512, 512))
+        return EnhanceJob(1, lambda: (face, np.float32([[1, 0, 0], [0, 1, 0]])),
+                          flow_grey(_face_crop(shut, **CAM)), ("ref", 512), t)
+
+    def gain(ae, t):
+        """How much of the detail reaches the open eyes at time ``t``."""
+        face = cv2.resize(_face_crop(0.0, **REF), (512, 512))
+        out = ae.apply(1, face, flow_grey(_face_crop(0.0, **CAM)), ("ref", 512), t, 1.0)
+        cy, cx = (int(v) for v in arcface_template(512)[0][::-1])
+        part = (slice(cy - 14, cy + 15), slice(cx - 14, cx + 15))
+        full = run(face)[part].astype(np.float32) - face[part]
+        return float(np.abs(out[part].astype(np.float32) - face[part]).sum() / np.abs(full).sum())
+
+    with_open = AsyncEnhancer(run, "cpu", threaded=False)
+    without = AsyncEnhancer(run, "cpu", threaded=False)
+    with_open.submit(job(0.0, 1.0))
+    without.submit(job(1.0, 1.0))
+    for ae in (with_open, without):
+        ae.submit(job(1.0, 2.0))                            # newest layer: eyes shut
+    got, blind = gain(with_open, 2.1), gain(without, 2.1)
+    assert got > 0.9 and blind < 0.5, (got, blind)
+    with_open.reset()
+    assert with_open._eyes.count(1) == 0
+
+
+def test_eyes_memory_is_bounded():
+    mem = EyeMemory()
+    grey = np.zeros((128, 128), np.uint8)
+    rng = np.random.default_rng(0)
+    for i in range(40):                                     # ever new states, many faces
+        g = cv2.resize(rng.integers(0, 255, (16, 16)).astype(np.uint8), (128, 128))
+        mem.remember(i % 20, np.zeros((128, 128, 3), np.uint8), g, soft(g), ("a",), 1.0 + i * 0.01)
+    assert len(mem._items) <= MAX_TRACKS
+    for i in range(10):
+        g = cv2.resize(rng.integers(0, 255, (16, 16)).astype(np.uint8), (128, 128))
+        mem.remember(5, np.zeros((128, 128, 3), np.uint8), g, soft(g), ("a",), 2.0 + i * 0.01)
+    assert mem.count(5) == STATES
+    mem.remember(5, np.zeros((128, 128, 3), np.uint8), grey, soft(grey), ("b",), 3.0)
+    assert mem.count(5) == 1                                # another reference face: all dropped
 
 
 if __name__ == "__main__":
