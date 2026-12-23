@@ -109,12 +109,6 @@
 - [Ролик на русском с озвучкой](promo/visage_live_ad_ru.mp4)
 - [Promo in English](promo/visage_live_ad_en.mp4)
 
-## 📰 Как это устроено
-
-Статья на Хабре о том, что внутри:
-
-- [Почему в real-time face swap лицо «плавает» и как я это чинил](https://habr.com/ru/articles/1122494/) — почему лицо дрожит, отстаёт от головы и «кипит» и как это исправлено.
-
 ## ❓ FAQ
 
 <details><summary><b>Это правда бесплатно? В чём подвох?</b></summary><br>

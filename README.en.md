@@ -109,12 +109,6 @@ Vertical 9:16 videos, 46 seconds each, for TikTok, Reels, Shorts and Telegram ch
 - [Promo in English](promo/visage_live_ad_en.mp4)
 - [Russian version with voiceover](promo/visage_live_ad_ru.mp4)
 
-## 📰 How it works
-
-An article on Habr (in Russian) about what's inside:
-
-- [Why the face “floats” in real-time face swap, and how I fixed it](https://habr.com/ru/articles/1122494/): why the face jitters, lags behind the head and “boils”, and how that was fixed.
-
 ## ❓ FAQ
 
 <details><summary><b>Is it really free? What's the catch?</b></summary><br>
